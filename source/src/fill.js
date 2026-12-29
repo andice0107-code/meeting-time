@@ -73,7 +73,7 @@ const FILL = (() => {
       const shown = weeks.filter(Boolean), rows = [...new Set(slots.map(s => s.r))].sort((a, b) => a - b);
       return `<div class="intro">${intro()}</div><div class="slots">
         ${fresh.size ? `<p class="tell">${esc(page.from)}多開了 ${fresh.size} 個${word()}，標「新」的請再看一下。</p>` : ''}
-        <div class="row tools"><button type="button" class="btn chalk" data-f="all">全部選起來</button><button type="button" class="btn chalk" data-f="clear">全部取消</button>${shown.length > 1 && staff() ? `<button type="button" class="btn chalk" data-f="same">每一週都照第一週</button>` : ''}</div>
+        <div class="row tools">${slots.length > 6 ? '<p class="quick">大部分都可以的話，先按「全部選起來」，再點掉不行的。</p>' : ''}<button type="button" class="btn chalk" data-f="all">全部選起來</button><button type="button" class="btn chalk" data-f="clear">全部取消</button>${shown.length > 1 && staff() ? `<button type="button" class="btn chalk" data-f="same">每一週都照第一週</button>` : ''}</div>
         ${shown.map(w => `<section class="week">${Object.keys(w).sort().map(d => `<div class="day"><h2 style="--c:${w[d][0].c + 1}">${md(d)}</h2>${w[d].map(s => `<button type="button" class="slot" data-k="${s.k}" style="--c:${s.c + 1};--r:${rows.indexOf(s.r) + 2}" aria-pressed="${picks.has(s.k)}"><b>${esc(staff() ? s.name : s.s)}</b><small>${staff() ? s.s : `到 ${later(s.s, page.min)}`}</small>${fresh.has(s.k) ? '<em>新</em>' : ''}<i>可以</i></button>`).join('')}</div>`).join('')}</section>`).join('')}
         <div class="more"><button type="button" class="btn chalk" data-f="none" aria-pressed="${none}">這些${word()}我都不行</button>
         <label class="f"><span id="ask">${esc(askText())}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>

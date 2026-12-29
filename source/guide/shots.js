@@ -10,11 +10,11 @@ const PC = { viewport: { width: 1240, height: 760 }, deviceScaleFactor: 2 }, PHO
 /* 每張圖的時間固定，重拍出來才會一樣 */
 const T = { start: '2027-02-09T09:05:00+08:00', wait: '2027-02-11T16:40:00+08:00', over: '2027-02-13T08:10:00+08:00', parents: '2027-02-14T09:05:00+08:00', plan: '2027-02-18T08:10:00+08:00' };
 
-/* 在瀏覽器裡把示範資料改成要拍的樣子。who：all＝還沒有人填、staff＝老師都填好、done＝家長也填好 */
-function stage([key, { who, set = {}, me = {}, told, u }]) {
+/* 在瀏覽器裡把示範資料改成要拍的樣子。who：all＝還沒有人填、staff＝老師都填好、done＝家長也填好；wait＝只有這幾位老師還沒填 */
+function stage([key, { who, set = {}, me = {}, wait = [], told, u }]) {
   const S = DEMO(); let seed = 7; const abc = 'abcdefghjkmnpqrstuvwxyz23456789', code = () => Array.from({ length: 12 }, () => abc[(seed = (seed * 1103515245 + 12345) % 2147483648) % abc.length]).join('');
   S.demo = false; for (const x of [...S.people.slice(1), ...S.meets]) x.link = code();
-  for (const x of S.people.slice(1)) { if (who === 'all') { x.done = false; x.week = {}; } if (told) x.told = told; }
+  for (const x of S.people.slice(1)) { if (who === 'all' || wait.includes(x.id)) { x.done = false; x.week = {}; } if (told) x.told = told; }
   if (who !== 'done') for (const m of S.meets) { m.parent = {}; m.replied = false; m.note = ''; }
   Object.assign(S.people[0].dates, me); Object.assign(S, set);
   const o = JSON.parse(localStorage.getItem(key)); o.S = S; if (u) Object.assign(o.U, u); localStorage.setItem(key, JSON.stringify(o));
@@ -73,7 +73,7 @@ function mark(l) {
   const some = ['t1', 't2', 't3', 't5', 't6', 't8', 'a2'];
   await tool('staff-each', T.wait, { who: 'all', told: '2027-02-09T01:10:00Z' }, async (p, box) => { await tab(p, 'staff'); await synced(p, box); await answer(p, box, some, { t3: '3/3 下午要帶隊比賽，那天都不行' }); await p.evaluate(() => scrollTo(0, document.querySelector('.roster').getBoundingClientRect().top + scrollY - 95)); await p.waitForTimeout(100); return [[8, 'tr:has(.state.y) [data-do=copyLink]', { at: 'L' }]]; }, { height: 640 });
   await tool('staff-over', T.over, { who: 'all', told: '2027-02-09T01:10:00Z', set: { staffBy: '2027-02-15' } }, async (p, box) => { await tab(p, 'staff'); await synced(p, box); await answer(p, box, some, { t3: '3/3 下午要帶隊比賽，那天都不行' }); await p.fill('[data-in=staffBy]', '2027-02-12'); await p.press('[data-in=staffBy]', 'Tab'); }, { height: 640 });
-  await tool('parents', T.parents, { who: 'staff', set: { parentBy: '' } }, async p => { await tab(p, 'parents'); return [[1, '.over .due', { pad: 3 }], [2, '.over [data-do=copyLink]', { at: 'L' }]]; }, { height: 640 });
+  await tool('parents', T.parents, { who: 'staff', wait: ['t2'], set: { parentBy: '' } }, async p => { await tab(p, 'parents'); return [[1, '.over .due', { pad: 3 }], [2, '.roster tbody tr:nth-child(-n+3) .state', { all: true, at: 'R' }], [3, '.over [data-do=copyLink]', { at: 'L' }]]; }, { height: 760 });
   await tool('plan-start', T.plan, { who: 'done' }, async p => { await tab(p, 'plan'); return [[1, '[data-do=run]', {}]]; }, { height: 640 });
   await tool('plan-done', T.plan, { who: 'done' }, async p => { await tab(p, 'plan'); await p.click('[data-do=run]'); return [[2, '#side .card.r', { pad: 4, at: 'tr' }]]; }, { height: 720 });
   await tool('notify', T.plan, { who: 'done' }, async p => { await tab(p, 'plan'); await p.click('[data-do=run]'); await tab(p, 'notify'); return [[1, '[data-do=pinall]', { at: 'L' }], [2, '[data-do=show]', { at: 'L' }], [3, '[data-do=copySheet]', { at: 'L' }]]; }, { height: 640 });

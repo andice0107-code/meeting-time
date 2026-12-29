@@ -256,12 +256,12 @@
     <div class="row"><span class="row" id="net">${netBar()}</span>${S.demo ? btn('換成自己的資料', 'blank') : ''}<a class="btn quiet" href="${SITE}guide/" target="_blank" rel="noopener">使用說明</a><button type="button" class="btn quiet" data-do="undo" ${undo.length ? '' : 'disabled'}>復原</button>${btn('存檔與讀檔', 'files', {}, 'quiet')}</div>`;
 
   function navs() {
-    const wait = S.people.filter(p => p.id !== 'me' && !p.done).length, rep = S.meets.filter(m => m.replied || m.away).length;
+    const wait = S.people.filter(p => p.id !== 'me' && !p.done).length, rep = S.meets.filter(m => m.replied || m.away).length, can = canAsk().length;
     const ok = placed().length, left = S.meets.length - ok, bad = D.bad.size;
     const items = [
       ['list', '1 學生名單', `${S.meets.length} 位學生`],
       ['staff', '2 老師時間', S.meets.length && meBlank() ? '先點您自己的課表' : S.people.length < 2 ? '還沒有老師' : wait ? `${wait} 位還沒${linked() ? '填' : '確認'}` : linked() ? '都填好了' : '都確認了'],
-      ['parents', '3 家長時間', S.meets.length && linked() && wait && !S.meets.some(m => m.told || m.replied) ? '等老師都填好再傳' : S.meets.length ? `${rep} 位${linked() ? '填好' : '已回覆'}${S.meets.length - rep ? `，${S.meets.length - rep} 位還沒` : ''}` : '還沒有學生'],
+      ['parents', '3 家長時間', linked() && can && (wait || !rep) ? `${can} 位可以${wait ? '先' : ''}傳了` : S.meets.length && linked() && wait && !S.meets.some(m => m.told || m.replied) ? '等老師填好再傳' : S.meets.length ? `${rep} 位${linked() ? '填好' : '已回覆'}${S.meets.length - rep ? `，${S.meets.length - rep} 位還沒` : ''}` : '還沒有學生'],
       ['plan', '4 排會議', !S.ran ? '還沒排' : `${ok} 場排好${left + bad ? `，${left + bad} 場待處理` : ''}`],
       ['notify', '5 通知', ok ? `可以通知 ${ok} 場` : '排好後才有']
     ];
@@ -521,6 +521,7 @@
      ============================================================ */
   const day = iso => { const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const notYet = m => team(m).filter(id => P(id) && !P(id).done);
+  const canAsk = () => meBlank() ? [] : S.meets.filter(m => !m.away && !m.told && !filled(m) && !notYet(m).length);      // 要出席的老師都填好了，還沒傳給家長
   const count = x => x.role ? listOf(x.reply && x.reply.y).length : feas(x.id).size;
   function stateOf(x) {      // [顏色, 短的, 完整的]
     if (!x.role && x.away) return ['', '不到場', '不到場，改用電話或書面'];
@@ -533,7 +534,7 @@
     if (x.told && closed(due(x))) return ['r', '沒有填', '到截止都沒有填'];
     if (x.told) return ['y', '等他填', `${day(x.told)} 複製過訊息，等他填`];
     if (!x.role && notYet(x).length) return ['', '等老師', `先等${notYet(x).map(nm).join('、')}填好`];
-    return ['r', '還沒傳', '還沒傳連結'];
+    return x.role ? ['r', '還沒傳', '還沒傳連結'] : ['b', '可以傳了', '可以傳給家長了'];
   }
   const chip = ([c, t]) => `<em class="${c}">${esc(t)}</em>`;
   const linkOf = x => trial() ? `【這裡會是${gapped(who(x))}的專屬連結】` : BOX.link(SITE, x.link, net.id);
@@ -593,9 +594,9 @@
   const overRow = (x, cells, label) => { const st = stateOf(x), done = filled(x) || x.away; return `<tr>${cells}<td class="st"><span class="state ${st[0]}">${esc(st[2])}</span></td><td class="say">${esc(x.note || '')}</td><td class="act">${trial() ? btn('試填看看', 'see', { x: x.id }, 'quiet') : btn('複製訊息', 'copyLink', { x: x.id }, done || closed(due(x)) || (!x.role && !x.told && notYet(x).length) ? 'quiet' : 'go')} ${btn('看時間', x.role ? 'person' : 'parent', x.role ? { p: x.id } : { m: x.id }, 'quiet')}</td></tr>`; };
   function overStaff() {
     if (meBlank()) return `<section class="over">${meFirst()}</section>`;
-    const l = others().filter(x => x.role), wait = waiting();
+    const l = others().filter(x => x.role), wait = waiting(), can = canAsk().length;
     const group = `<div class="card on"><h3>${chase() ? '提醒還沒填的老師' : '傳給老師群組的訊息'}</h3><p>${chase() ? '複製這一則貼到老師群組，裡面只有還沒填的老師。' : '老師們有共同群組的話，複製這一則就好，裡面有每位老師的名字和自己的連結。'}</p><div class="row">${btn('複製給老師群組的訊息', 'copyGroup', {}, 'go')}</div><div class="msg tall">${esc(groupMsg())}</div></div>`;
-    return `<section class="over"><div class="row"><h2>${wait.length ? `${l.length} 位老師，還有 ${wait.length} 位沒填` : `${l.length} 位老師都填好了`}</h2>${wait.length ? '' : btn('下一步，傳連結給家長', 'tab', { tab: 'parents' }, 'go')}</div>
+    return `<section class="over"><div class="row"><h2>${wait.length ? `${l.length} 位老師，還有 ${wait.length} 位沒填` : `${l.length} 位老師都填好了`}</h2>${!wait.length ? btn('下一步，傳連結給家長', 'tab', { tab: 'parents' }, 'go') : can ? btn(`先傳給 ${can} 位家長`, 'tab', { tab: 'parents' }) : ''}</div>
       ${dueBox(DUE.s)}${wait.length && !closed(DUE.s) ? group : ''}
       <table class="data roster"><thead><tr><th>老師</th><th>要參加的會議</th><th>狀態</th><th class="wide">寫的話</th><th></th></tr></thead><tbody>${l.map(x => overRow(x, `<td><b>${esc(x.name)}</b></td><td>${meetsOf(x.id).map(m => esc(m.code)).join('、')}</td>`)).join('')}</tbody></table>${!wait.length && trial() ? group : ''}</section>`;
   }
@@ -604,7 +605,7 @@
     const left = S.meets.filter(m => !m.replied && !m.away).length;
     return `<section class="over"><div class="row"><h2>${left ? `${S.meets.length} 位家長，還有 ${left} 位沒填` : `${S.meets.length} 位家長都填好了`}</h2>${left ? '' : btn('下一步，排會議', 'tab', { tab: 'plan' }, 'go')}</div>
       ${dueBox(DUE.p)}
-      <p>${S.meets.some(m => !m.replied && !m.away && notYet(m).length) ? '等老師填好再傳給家長，家長就只會看到老師也有空的時間。' : ''}每位家長的連結都不一樣，請一位一位複製，貼到他的 LINE。</p>
+      <p>${S.meets.some(m => !m.replied && !m.away && notYet(m).length) ? '不用等全部的老師。那位學生的老師都填好，就會寫「可以傳給家長了」。' : ''}每位家長的連結都不一樣，請一位一位複製，貼到他的 LINE。</p>
       <table class="data roster"><thead><tr><th>學生</th><th>班級</th><th>導師</th><th>狀態</th><th class="wide">寫的話</th><th></th></tr></thead><tbody>${S.meets.map(m => overRow(m, `<td><b>${esc(m.code)}</b></td><td>${esc(m.cls)}</td><td>${esc(nm(m.teacher))}</td>`)).join('')}</tbody></table></section>`;
   }
   const linkAd = () => framed ? '' : `<div class="card on"><h3>想讓對方點連結自己填？</h3><p>先開通一次，以後每學期都能用。</p>${btn('開通連結', 'setup', {}, 'go')}</div>`;

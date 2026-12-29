@@ -94,7 +94,7 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     const links = Object.fromEntries([...group.matchAll(/^(王老師|林老師|輔導主任)\n(https:\S+|http:\S+)$/gm)].map(m => [m[1], m[2].replace('https:', 'http:')])); assert.deepStrictEqual(Object.keys(links), ['王老師', '林老師', '輔導主任']); assert.strictEqual(new Set(Object.values(links)).size, 3);
     for (const u of Object.values(links)) assert.match(u, new RegExp(`^${SITE}#[a-z0-9]{12}\\.${id}$`)); assert.strictEqual(await p.locator('tr:has-text("等他填")').count(), 3);
     // 還沒有老師填，問家長太早
-    await p.click('[data-tab=parents]'); assert.strictEqual(await p.locator('.over tr:has-text("先等")').count(), 3); assert.match(await p.textContent('.over > p'), /等老師填好再傳給家長/);
+    await p.click('[data-tab=parents]'); assert.strictEqual(await p.locator('.over tr:has-text("先等")').count(), 3); assert.match(await p.textContent('.over > p'), /不用等全部的老師/); assert.match(await p.textContent('[data-tab=parents]'), /等老師填好再傳/);
     const w = await fill(links['王老師'], 'all'); assert.match(await w.textContent('.chosen'), /早自習/); await fill(links['林老師'], [0, 3, 5, 9, 12]); await get(p); await says(p, /王老師、林老師填好了/);
     // 主任打開時，王老師已經說可以的時段才會列出來
     const boss = await fill(links['輔導主任'], [1, 6, 8, 11, 14], '3/3 要去開會'); assert.match(await boss.textContent('.said'), /3\/3 要去開會/); await get(p); await says(p, /輔導主任（有留言）填好了/); await p.click('[data-tab=staff]'); assert.match(await p.textContent('.over'), /3 位老師都填好了/); assert.match(await p.textContent('.over'), /3\/3 要去開會/);
@@ -225,6 +225,15 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     // 把收件箱裡的內容改回舊版的樣子
     const parts = +box.data.get('parts'), old = JSON.parse(Array.from({ length: parts }, (_, i) => box.data.get(`plan_${i}`)).join('')); for (const k of ['staffBy', 'parentBy', 'staffShut', 'parentShut']) delete old[k]; old.replyBy = ymd(-3); box.data.set('plan_0', JSON.stringify(old)); for (let i = 1; i < parts; i++) box.data.set(`plan_${i}`, ''); for (const k of [...box.data.keys()].filter(k => k.startsWith('p_'))) { const x = JSON.parse(box.data.get(k)); delete x.end; box.data.set(k, JSON.stringify(x)); }
     const w = await device(phone, a.url); await w.waitForSelector('.slot'); const q = await device(pc, admin); await q.waitForFunction(() => /3 位學生/.test(document.querySelector('#nav').textContent)); const s = await st(q).catch(() => null); await q.click('[data-tab=staff]'); await saved(q); assert.strictEqual((await st(q)).staffBy, ymd(-3)); assert(JSON.parse(box.data.get(`p_${a.url.split('#')[1].split('.')[0]}`)).end > 1e12); await w.reload(); await w.waitForSelector('h1:text("填寫時間已經截止")');
+  };
+
+  T['一位老師先填好，就能先傳給那位學生的家長'] = async ({ device, says, ready, clip, linkFor, linkIn, fill, get, plan }) => {
+    const p = await device(pc, plan); await ready(p); const nav = () => p.textContent('[data-tab=parents]'), a = await linkFor(p, '王老師'); assert.match(await nav(), /等老師填好再傳/);
+    const w = await device(phone, a.url); await w.waitForSelector('.slot'); assert.match(await w.textContent('.tools'), /先按「全部選起來」，再點掉不行的/); await w.click('[data-f=all]'); await w.locator('.slot').nth(2).click(); await w.click('[data-f=send]'); await w.waitForSelector('h1:text("收到了，謝謝您！")');
+    await get(p); await says(p, /王老師填好了/); assert.match(await nav(), /2 位可以先傳了/); await p.click('[data-tab=staff]'); await p.click('.list .pick:has-text("全部老師")'); await p.click('.over >> text=先傳給 2 位家長');
+    const row = c => p.locator(`.over tr:has-text("${c}")`); assert.match(await row('10205').textContent(), /可以傳給家長了/); assert.match(await row('30112').textContent(), /先等林老師填好/);
+    await row('10205').locator('[data-do=copyLink]').click(); const url = linkIn(await clip(p)); assert.strictEqual(await p.evaluate(() => document.querySelector('#dlg').open), false, '老師填好的不用再問一次'); assert.match(await nav(), /1 位可以先傳了/); await get(p); await p.waitForTimeout(300); await fill(url, [0, 1, 4]);
+    await get(p); await says(p, /10205 家長填好了/); await row('10218').locator('[data-do=copyLink]').click(); await clip(p); assert.match(await nav(), /1 位填好，2 位還沒/);
   };
 
   T['使用說明：從工具打得開，圖都在，也回得去'] = async ({ device, ready, plan }) => {

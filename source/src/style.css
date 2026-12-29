@@ -28,6 +28,7 @@ nav button[aria-current] span{color:#d5e5dd}
 .pick small{grid-column:1/-1;color:var(--ink2);font-size:.95rem}
 .pick em{grid-column:2;grid-row:1;color:var(--ink);font-style:normal;font-size:.95rem;font-weight:700;padding:.15rem .55rem;border-radius:.3rem;background:var(--wash);white-space:nowrap}
 .pick em.y{background:var(--yellow)}
+.pick em.b{background:var(--sky);color:#0c2f5e}
 .pick em.r{background:var(--redwash);color:var(--red)}
 .pick:hover{background:var(--wash)}
 .pick[aria-current]{background:var(--board);color:var(--chalk)}
@@ -141,7 +142,9 @@ nav button[aria-current] span{color:#d5e5dd}
 a.btn{display:inline-grid;align-content:center;text-decoration:none}
 #net:empty{display:none}
 .state{font-weight:700}
-.state.y{background:var(--yellow);border-radius:.3rem;padding:.1rem .5rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.state.b{background:var(--sky);color:#0c2f5e}
+.state.y,.state.b{border-radius:.3rem;padding:.1rem .5rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.state.y{background:var(--yellow)}
 .state.r{color:var(--red)}
 .over{grid-column:2/-1;padding:1.2rem 1.5rem 3rem;display:grid;gap:1.1rem;align-content:start;border-left:1px solid var(--rule)}
 .over .msg.tall{max-height:11.5rem}

@@ -8,6 +8,7 @@
 .fill .bar .end{font-size:1rem;color:var(--ink2);word-break:keep-all;text-wrap:balance}
 .fill .slots{flex:1;padding:1.1rem 1.2rem 1.8rem;display:grid;gap:1.3rem;align-content:start}
 .fill .tell{background:var(--sky);color:#0c2f5e;font-weight:700;border-radius:.45rem;padding:.6rem .9rem}
+.fill .quick{flex-basis:100%}
 .btn.chalk{background:none;border-color:var(--chalk);color:var(--chalk)}
 .btn.chalk:hover{background:rgba(244,246,238,.14)}
 .btn.chalk[aria-pressed=true]{background:var(--tag);color:var(--ink)}
