@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const src=fs.readFileSync(process.argv[2]||'src/engine.js','utf8');
+const src=fs.readFileSync(require('./where').src+'/engine.js','utf8');
 const code=/<script id="engine">([\s\S]*?)<\/script>/.exec(src)?.[1]||src;
 const E=vm.runInThisContext(code+';ENGINE');
 let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;const ri=n=>Math.floor(rnd()*n);

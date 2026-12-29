@@ -342,7 +342,7 @@ dialog .row.end{justify-content:flex-end;position:sticky;bottom:-1.5rem;margin:0
 <dialog id="dlg"></dialog>
 <dialog id="see" aria-label="對方看到的畫面"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script>window.MEETING_BOX = "";</script>
+<script>window.MEETING_BOX = "AKfycbwxRUKmjGoCnLhXXTRbtlbh6OkAEjd8pGWYe1RL_TMoOXhKzNW9tAkKxKZRQOZWGvQD";</script>
 <script id="engine">
 /* ============================================================
    排程計算（不碰畫面，只吃資料、回傳結果）
@@ -1008,19 +1008,19 @@ const FILL = (() => {
     }
 
     function form() {
-      if (!slots.length) return plain('目前沒有可以選的時間', `<p>老師還在整理時段，請晚一點再打開這個連結，或直接跟${esc(page.from)}聯絡。</p>`);
+      if (!slots.length) return plain('目前沒有可以選的時間', `<p>${esc(page.from)}還在整理時段，請晚一點再打開這個連結，或直接聯絡。</p>`);
       const weeks = []; for (const s of slots) (weeks[s.w] = weeks[s.w] || {})[s.d] = [...((weeks[s.w] || {})[s.d] || []), s];
       const shown = weeks.filter(Boolean), rows = [...new Set(slots.map(s => s.r))].sort((a, b) => a - b);
       return `<div class="intro">${intro()}</div><div class="slots">
-        ${fresh.size ? `<p class="tell">老師多開了 ${fresh.size} 個${word()}，標「新」的請再看一下。</p>` : ''}
+        ${fresh.size ? `<p class="tell">${esc(page.from)}多開了 ${fresh.size} 個${word()}，標「新」的請再看一下。</p>` : ''}
         <div class="row tools"><button type="button" class="btn chalk" data-f="all">全部選起來</button><button type="button" class="btn chalk" data-f="clear">全部取消</button>${shown.length > 1 && staff() ? `<button type="button" class="btn chalk" data-f="same">每一週都照第一週</button>` : ''}</div>
         ${shown.map(w => `<section class="week">${Object.keys(w).sort().map(d => `<div class="day"><h2 style="--c:${w[d][0].c + 1}">${md(d)}</h2>${w[d].map(s => `<button type="button" class="slot" data-k="${s.k}" style="--c:${s.c + 1};--r:${rows.indexOf(s.r) + 2}" aria-pressed="${picks.has(s.k)}"><b>${esc(staff() ? s.name : s.s)}</b><small>${staff() ? s.s : `到 ${later(s.s, page.min)}`}</small>${fresh.has(s.k) ? '<em>新</em>' : ''}<i>可以</i></button>`).join('')}</div>`).join('')}</section>`).join('')}
         <div class="more"><button type="button" class="btn chalk" data-f="none" aria-pressed="${none}">這些${word()}我都不行</button>
-        <label class="f"><span id="ask">${askText()}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
+        <label class="f"><span id="ask">${esc(askText())}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
         <p>您填的內容只有${esc(page.from)}看得到。</p></div></div>
         <div class="bar"><p id="count" role="status"></p><button type="button" class="btn go" data-f="send">送出</button></div>`;
     }
-    const askText = () => none ? '請寫下您平常方便的時間，老師再和大家協調' : '有什麼要先告訴老師的嗎？（可以不填）';
+    const askText = () => none ? `請寫下您平常方便的時間，${page.from}再和大家協調` : `有什麼要先告訴${page.from}的嗎？（可以不填）`;
 
     function chosen(keys) {
       const by = {}; for (const k of keys) { const [d, p] = k.split('|'); (by[d] = by[d] || []).push(staff() ? nameOf(p) : time(p)); }
@@ -1508,7 +1508,7 @@ const FILL = (() => {
       return `<button type="button" class="pick" data-do="person" data-p="${x.id}" data-f="p-${x.id}" ${!all && x.id === p.id ? 'aria-current="true"' : ''}><b>${esc(x.name)}</b><small>${esc(x.role)}${x.id === 'me' ? '' : `，${meetsOf(x.id).length} 場`}</small>${st}</button>`;
     }).join('');
     if (all) return `<div class="split three"><div class="list">${list}</div>${overStaff()}</div>`;
-    const askBox = me ? `<h2>先點出您自己的課表</h2><p>有課的格子點一下變成「有課」，再點一下變回「空堂」。按住滑鼠拖過去，可以一次點好幾格。</p><p>每場會議您都要到，所以只有您的空堂會拿去問老師和家長。</p><p class="note">臨時有事、或哪一節可以調開，切換到「這段期間」再點。</p>`
+    const askBox = me ? `<h2>先點出您自己的課表</h2><p>有課的格子點一下變成「有課」，再點一下變回「空堂」。按住滑鼠拖曳，可以一次改一整塊。</p><p>每場會議您都要到，所以只有您的空堂會拿去問老師和家長。</p><p class="note">臨時有事、或哪一節可以調開，切換到「這段期間」再點。</p>`
       : meBlank() ? meFirst() : !ms.length ? '<h2>這位老師目前沒有會議</h2><p>到「學生名單」把他加進某位學生的會議，就會產生訊息。</p>'
       : link ? linkBox(p)
       : `${linkAd()}<h3>傳給${esc(p.name)}的訊息</h3>${stale(p, askKeys(p))}<div class="msg tall">${esc(keys.length ? staffMsg(p) : '目前沒有共同空堂，請先看右邊的課表。')}</div>
@@ -2071,14 +2071,23 @@ const FILL = (() => {
   addEventListener('focusin', () => { if (tabbed) { letGo(); tabbed = false; } });
   addEventListener('keyup', () => { if (tabbed) { letGo(); tabbed = false; } });
 
-  /* 每週課表：滑鼠可以按住拖過去一次點好幾格 */
+  /* 每週課表：按住滑鼠拖曳，像在試算表選一塊格子；拖過頭再拖回來會還原 */
   let paint = null, painted = 0;
-  const setCell = (c, on) => { c.className = `cell ${on ? 'busy' : 'free'}`; c.textContent = on ? busyWord(c.dataset.w) : '空堂'; paint.set[c.dataset.w] = on; };
+  const spot = c => ({ x: +c.dataset.w.split('|')[0], y: c.closest('tr').rowIndex });
+  function block(c) {
+    const to = spot(c), within = k => q => q[k] >= Math.min(paint[k], to[k]) && q[k] <= Math.max(paint[k], to[k]), inX = within('x'), inY = within('y');
+    paint.set = {};
+    for (const q of paint.cells) {
+      const on = inX(q) && inY(q) ? paint.on : q.was; if (on !== q.was) paint.set[q.c.dataset.w] = on;
+      if (on !== q.on) { q.on = on; q.c.className = `cell ${on ? 'busy' : 'free'}`; q.c.textContent = on ? busyWord(q.c.dataset.w) : '空堂'; }
+    }
+  }
   document.addEventListener('pointerdown', e => {
     const c = e.target.closest('[data-w]'); if (!c || e.pointerType !== 'mouse' || e.button) return;
-    e.preventDefault(); paint = { on: !P(U.p).week[c.dataset.w], set: {} }; setCell(c, paint.on);
+    e.preventDefault(); const w = P(U.p).week;
+    paint = { on: !w[c.dataset.w], ...spot(c), cells: [...$$('[data-w]')].map(q => ({ c: q, was: !!w[q.dataset.w], on: !!w[q.dataset.w], ...spot(q) })) }; block(c);
   });
-  document.addEventListener('pointerover', e => { const c = paint && e.target.closest('[data-w]'); if (c) setCell(c, paint.on); });
+  document.addEventListener('pointerover', e => { const c = paint && e.target.closest('[data-w]'); if (c) block(c); });
   document.addEventListener('pointerup', () => { if (!paint) return; const x = paint.set; paint = null; painted = Date.now(); saveWeek(x); });
   document.addEventListener('click', e => { const c = e.target.closest('[data-w]'); if (c && (e.detail === 0 || Date.now() - painted > 400)) saveWeek({ [c.dataset.w]: !P(U.p).week[c.dataset.w] }); });
   const saveWeek = set => change(() => { const w = P(U.p).week; for (const [k, on] of Object.entries(set)) if (on) w[k] = 1; else delete w[k]; });

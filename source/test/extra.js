@@ -1,6 +1,6 @@
 // 額外截圖：加時段的對話框、貼名單、沒有課表的老師、提醒文字、列印、放在網頁框裡的樣子
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const FILE = '/home/user/iep/IEP會議排程小幫手.html', URL_ = 'file://' + FILE;
+const { tool: FILE, url: URL_ } = require('./where');
 (async () => {
   const b = await chromium.launch({ args: ['--lang=zh-TW'], env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8', LANGUAGE: 'zh_TW' } });
   const open = async (w, h) => { const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'zh-TW', timezoneId: 'Asia/Taipei', permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => console.log('錯誤', e.message)); await p.goto(URL_); return p; };

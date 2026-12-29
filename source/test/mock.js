@@ -31,7 +31,7 @@ function makeBox(key, code = fs.readFileSync(path.join(root, 'src/server.gs'), '
   return { data, log, ctx, ask };
 }
 
-function serve({ boxes, site = path.join(root, 'site'), port = 0 }) {
+function serve({ boxes, site = path.join(root, '..'), port = 0 }) {
   const state = { fail: {}, dropPost: false, delay: 0, calls: [], priv: new Set() }, echo = new Map(); let n = 0;
   const cors = { 'Access-Control-Allow-Origin': '*' };
   const server = http.createServer((req, res) => {

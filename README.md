@@ -4,7 +4,8 @@
 
 - `index.html`：填寫頁。連結長得像 `網站/#個人代號`，不用登入。
 - `plan/index.html`：排程工具。
-- `source/`：原始程式。`src/` 改好以後，在 `source/` 執行 `sh check.sh`，會重新產生上面兩頁。
+- `source/`：原始程式。`src/` 改好以後，執行 `sh source/check.sh`，會重新產生上面兩頁。
+- `source/test/`：測試。執行 `sh source/test/all.sh`，需要 Node.js 和 Playwright，會用假的收件箱，不會碰到真的資料。
 
 ## 資料放在哪裡
 

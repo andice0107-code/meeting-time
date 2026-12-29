@@ -427,7 +427,7 @@
       return `<button type="button" class="pick" data-do="person" data-p="${x.id}" data-f="p-${x.id}" ${!all && x.id === p.id ? 'aria-current="true"' : ''}><b>${esc(x.name)}</b><small>${esc(x.role)}${x.id === 'me' ? '' : `，${meetsOf(x.id).length} 場`}</small>${st}</button>`;
     }).join('');
     if (all) return `<div class="split three"><div class="list">${list}</div>${overStaff()}</div>`;
-    const askBox = me ? `<h2>先點出您自己的課表</h2><p>有課的格子點一下變成「有課」，再點一下變回「空堂」。按住滑鼠拖過去，可以一次點好幾格。</p><p>每場會議您都要到，所以只有您的空堂會拿去問老師和家長。</p><p class="note">臨時有事、或哪一節可以調開，切換到「這段期間」再點。</p>`
+    const askBox = me ? `<h2>先點出您自己的課表</h2><p>有課的格子點一下變成「有課」，再點一下變回「空堂」。按住滑鼠拖曳，可以一次改一整塊。</p><p>每場會議您都要到，所以只有您的空堂會拿去問老師和家長。</p><p class="note">臨時有事、或哪一節可以調開，切換到「這段期間」再點。</p>`
       : meBlank() ? meFirst() : !ms.length ? '<h2>這位老師目前沒有會議</h2><p>到「學生名單」把他加進某位學生的會議，就會產生訊息。</p>'
       : link ? linkBox(p)
       : `${linkAd()}<h3>傳給${esc(p.name)}的訊息</h3>${stale(p, askKeys(p))}<div class="msg tall">${esc(keys.length ? staffMsg(p) : '目前沒有共同空堂，請先看右邊的課表。')}</div>
@@ -990,14 +990,23 @@
   addEventListener('focusin', () => { if (tabbed) { letGo(); tabbed = false; } });
   addEventListener('keyup', () => { if (tabbed) { letGo(); tabbed = false; } });
 
-  /* 每週課表：滑鼠可以按住拖過去一次點好幾格 */
+  /* 每週課表：按住滑鼠拖曳，像在試算表選一塊格子；拖過頭再拖回來會還原 */
   let paint = null, painted = 0;
-  const setCell = (c, on) => { c.className = `cell ${on ? 'busy' : 'free'}`; c.textContent = on ? busyWord(c.dataset.w) : '空堂'; paint.set[c.dataset.w] = on; };
+  const spot = c => ({ x: +c.dataset.w.split('|')[0], y: c.closest('tr').rowIndex });
+  function block(c) {
+    const to = spot(c), within = k => q => q[k] >= Math.min(paint[k], to[k]) && q[k] <= Math.max(paint[k], to[k]), inX = within('x'), inY = within('y');
+    paint.set = {};
+    for (const q of paint.cells) {
+      const on = inX(q) && inY(q) ? paint.on : q.was; if (on !== q.was) paint.set[q.c.dataset.w] = on;
+      if (on !== q.on) { q.on = on; q.c.className = `cell ${on ? 'busy' : 'free'}`; q.c.textContent = on ? busyWord(q.c.dataset.w) : '空堂'; }
+    }
+  }
   document.addEventListener('pointerdown', e => {
     const c = e.target.closest('[data-w]'); if (!c || e.pointerType !== 'mouse' || e.button) return;
-    e.preventDefault(); paint = { on: !P(U.p).week[c.dataset.w], set: {} }; setCell(c, paint.on);
+    e.preventDefault(); const w = P(U.p).week;
+    paint = { on: !w[c.dataset.w], ...spot(c), cells: [...$$('[data-w]')].map(q => ({ c: q, was: !!w[q.dataset.w], on: !!w[q.dataset.w], ...spot(q) })) }; block(c);
   });
-  document.addEventListener('pointerover', e => { const c = paint && e.target.closest('[data-w]'); if (c) setCell(c, paint.on); });
+  document.addEventListener('pointerover', e => { const c = paint && e.target.closest('[data-w]'); if (c) block(c); });
   document.addEventListener('pointerup', () => { if (!paint) return; const x = paint.set; paint = null; painted = Date.now(); saveWeek(x); });
   document.addEventListener('click', e => { const c = e.target.closest('[data-w]'); if (c && (e.detail === 0 || Date.now() - painted > 400)) saveWeek({ [c.dataset.w]: !P(U.p).week[c.dataset.w] }); });
   const saveWeek = set => change(() => { const w = P(U.p).week; for (const [k, on] of Object.entries(set)) if (on) w[k] = 1; else delete w[k]; });

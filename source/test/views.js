@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
  const b=await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars'],args:['--lang=zh-TW'],env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8',LANGUAGE:'zh_TW'}});const sizes=(process.argv[2]||'1366x660,1920x940,820x1100,390x780').split(',').map(x=>x.split('x').map(Number));
  await Promise.all(sizes.map(async([w,h])=>{
   const c=await b.newContext({viewport:{width:w,height:h},locale:'zh-TW',timezoneId:'Asia/Taipei',reducedMotion:'reduce'});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-  await p.goto('file:///home/user/iep/IEP會議排程小幫手.html');
+  await p.goto(require('./where').url);
   const shot=async n=>{await p.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await p.waitForTimeout(60);await p.screenshot({path:`/tmp/v_${w}_${n}.png`});
     const o=await p.evaluate(()=>{const small=new Set();for(const e of document.querySelectorAll('body *')){if(!e.childNodes.length||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;const r=e.getBoundingClientRect();if(!r.width)continue;const f=parseFloat(getComputedStyle(e).fontSize);if(f<14)small.add(e.className+'/'+e.tagName+' '+f.toFixed(1));}
       const clip=[];for(const e of document.querySelectorAll('button,.tag,.cell,th,td')){if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)clip.push((e.className||e.tagName)+':'+e.textContent.trim().slice(0,12)+' '+e.scrollWidth+'>'+e.clientWidth);}

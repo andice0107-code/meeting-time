@@ -1,6 +1,6 @@
 // 量速度：示範規模（15 位、兩週）和偏大的規模（30 位、八週）各要多久
 const fs = require('fs'), vm = require('vm');
-const src = n => fs.readFileSync(`/home/user/iep/src/${n}.js`, 'utf8');
+const src = n => fs.readFileSync(require('path').join(require('./where').src, `${n}.js`), 'utf8');
 const box = {}; vm.createContext(box); vm.runInContext(src('engine') + '\n' + src('demo') + '\nthis.E=ENGINE;this.DEMO=DEMO;', box);
 const { E, DEMO } = box, ms = f => { const t = process.hrtime.bigint(); const r = f(); return [Number(process.hrtime.bigint() - t) / 1e6, r]; };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

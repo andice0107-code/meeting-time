@@ -76,6 +76,12 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     await p.click('#dlg >> text=取消'); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); assert.strictEqual(await clip(p), code, '關掉再開，密碼不變');
     boxes[id] = makeBox(null, code); await p.fill('#q-url', `  ${exec(id)}?x=1 `); await p.click('#dlg .row.end .go'); await p.waitForSelector('#dlg >> text=開通好了');
   };
+  T['正式的收件箱用短連結，長的連結也還能用'] = async ({ device, clip, idle, plan, ready, linkFor, fill, get, says, st }) => {
+    const HOME = JSON.parse(fs.readFileSync(path.join(__dirname, '../site.json'), 'utf-8')).home, p = await device(pc, plan); assert.match(HOME, /^AKfycb/);
+    await ready(p, { connect: false }); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); boxes[HOME] = makeBox(null, await clip(p)); await p.fill('#q-url', exec(HOME)); await p.click('#dlg >> text=測試並開通'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg .row.end button'); await idle(p);
+    const a = await linkFor(p, '王老師'), c = await linkFor(p, '林老師'); assert.match(a.url, /meeting-time\/#[a-z0-9]{12}$/); assert(a.url.length < 60);
+    await fill(a.url, [0, 1]); await fill(`${c.url}.${HOME}`, [2]); await get(p); await says(p, /王老師、林老師填好了/); assert.strictEqual((await st(p)).demo, false); delete boxes[HOME];
+  };
   T['從示範畫面直接開通，只貼部署作業 ID 也可以'] = async ({ device, st, clip, idle, plan }) => {
     const p = await device(pc, plan), id = newId(); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); boxes[id] = makeBox(null, await clip(p)); await p.fill('#q-url', ` ${id} `); await p.click('#dlg .row.end .go'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg [data-do=copyAdmin]'); assert((await clip(p)).includes(`#${id}.`)); await idle(p); const s = await st(p); assert.deepStrictEqual([s.demo, s.meets.length], [false, 0]); assert.match(await p.textContent('#main'), /一次貼上名單/);
   };
@@ -149,7 +155,7 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
   T['老師多開時段，家長的連結會標「新」'] = async ({ saved, device, says, ready, linkFor, fill, get, plan }) => {
     const p = await device(pc, plan); await ready(p); const t = await linkFor(p, '王老師'), a = await linkFor(p, '10205'); await fill(t.url, [0, 2, 4]); await get(p); await says(p, /王老師填好了/); await saved(p); await fill(a.url, [0]); await get(p); await says(p, /10205/);
     const back = await device(phone, t.url); await back.waitForSelector('.chosen'); await back.click('[data-f=edit]'); await back.locator('.slot').nth(1).click(); await back.locator('.slot').nth(3).click(); await back.click('[data-f=send]'); await back.waitForSelector('.chosen'); await get(p); await says(p, /王老師填好了/); await p.click('[data-tab=parents]'); await p.click('.list .pick:has(b:text-is("10205"))'); assert.match(await p.textContent('.side'), /有 2 個新的時段還沒問過/); await saved(p);
-    const q = await device(phone, a.url); await q.waitForSelector('.slot'); assert.match(await q.textContent('.tell'), /老師多開了 2 個時間/); assert.strictEqual(await q.locator('.slot em').count(), 2); assert.strictEqual(await q.locator('.slot[aria-pressed=true]').count(), 1);
+    const q = await device(phone, a.url); await q.waitForSelector('.slot'); assert.match(await q.textContent('.tell'), /資源班老師多開了 2 個時間/); assert.strictEqual(await q.locator('.slot em').count(), 2); assert.strictEqual(await q.locator('.slot[aria-pressed=true]').count(), 1);
   };
   T['刪掉學生或清空，連結就失效'] = async ({ device, idle, ready, linkFor, plan }) => {
     const p = await device(pc, plan), { box } = await ready(p), a = await linkFor(p, '10205'), c = await linkFor(p, '30112'); await p.click('[data-tab=list]'); await p.click('[data-do=delMeet] >> nth=0'); await p.waitForTimeout(1800); await idle(p);
@@ -160,7 +166,7 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     for (const [u, re] of [[SITE, /這裡是填寫會議時間的網頁/], [`${SITE}#abc`, /這裡是填寫會議時間的網頁/], [`${SITE}#abcdefghjkmn`, /這裡是填寫會議時間的網頁/]]) { const p = await device(phone, u); await p.waitForSelector('h1'); assert.match(await p.textContent('body'), re, u); }
   };
   T['單一檔案版也能開通和收件'] = async ({ device, st, says, ready, linkFor, fill, get }) => {
-    const f = '/tmp/iep_file_test.html'; fs.writeFileSync(f, asTest(fs.readFileSync(path.join(__dirname, '..', 'IEP會議排程小幫手.html'), 'utf8')));
+    const f = '/tmp/iep_file_test.html'; fs.writeFileSync(f, asTest(fs.readFileSync(require('./where').tool, 'utf8')));
     const p = await device(pc, `file://${f}`), { admin, id } = await ready(p); assert(admin.startsWith(`${SITE}plan/#`)); const t = await linkFor(p, '王老師'); assert(t.url.startsWith(`${SITE}#`)); await fill(t.url, [0, 1]); await get(p); await says(p, /王老師填好了/); assert(web.state.calls.some(x => x.id === id && x.origin === 'null'));
   };
   T['線上試用頁：換成自己的資料也能試填'] = async ({ device, plan }) => {

@@ -97,7 +97,7 @@ textarea{line-height:1.55;resize:vertical}
 </head>
 <body>
 <div id="app"></div>
-<script>window.MEETING_BOX = "";</script>
+<script>window.MEETING_BOX = "AKfycbwxRUKmjGoCnLhXXTRbtlbh6OkAEjd8pGWYe1RL_TMoOXhKzNW9tAkKxKZRQOZWGvQD";</script>
 <script id="net">
 /* ============================================================
    和收件箱（Google Apps Script）說話
@@ -203,19 +203,19 @@ const FILL = (() => {
     }
 
     function form() {
-      if (!slots.length) return plain('目前沒有可以選的時間', `<p>老師還在整理時段，請晚一點再打開這個連結，或直接跟${esc(page.from)}聯絡。</p>`);
+      if (!slots.length) return plain('目前沒有可以選的時間', `<p>${esc(page.from)}還在整理時段，請晚一點再打開這個連結，或直接聯絡。</p>`);
       const weeks = []; for (const s of slots) (weeks[s.w] = weeks[s.w] || {})[s.d] = [...((weeks[s.w] || {})[s.d] || []), s];
       const shown = weeks.filter(Boolean), rows = [...new Set(slots.map(s => s.r))].sort((a, b) => a - b);
       return `<div class="intro">${intro()}</div><div class="slots">
-        ${fresh.size ? `<p class="tell">老師多開了 ${fresh.size} 個${word()}，標「新」的請再看一下。</p>` : ''}
+        ${fresh.size ? `<p class="tell">${esc(page.from)}多開了 ${fresh.size} 個${word()}，標「新」的請再看一下。</p>` : ''}
         <div class="row tools"><button type="button" class="btn chalk" data-f="all">全部選起來</button><button type="button" class="btn chalk" data-f="clear">全部取消</button>${shown.length > 1 && staff() ? `<button type="button" class="btn chalk" data-f="same">每一週都照第一週</button>` : ''}</div>
         ${shown.map(w => `<section class="week">${Object.keys(w).sort().map(d => `<div class="day"><h2 style="--c:${w[d][0].c + 1}">${md(d)}</h2>${w[d].map(s => `<button type="button" class="slot" data-k="${s.k}" style="--c:${s.c + 1};--r:${rows.indexOf(s.r) + 2}" aria-pressed="${picks.has(s.k)}"><b>${esc(staff() ? s.name : s.s)}</b><small>${staff() ? s.s : `到 ${later(s.s, page.min)}`}</small>${fresh.has(s.k) ? '<em>新</em>' : ''}<i>可以</i></button>`).join('')}</div>`).join('')}</section>`).join('')}
         <div class="more"><button type="button" class="btn chalk" data-f="none" aria-pressed="${none}">這些${word()}我都不行</button>
-        <label class="f"><span id="ask">${askText()}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
+        <label class="f"><span id="ask">${esc(askText())}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
         <p>您填的內容只有${esc(page.from)}看得到。</p></div></div>
         <div class="bar"><p id="count" role="status"></p><button type="button" class="btn go" data-f="send">送出</button></div>`;
     }
-    const askText = () => none ? '請寫下您平常方便的時間，老師再和大家協調' : '有什麼要先告訴老師的嗎？（可以不填）';
+    const askText = () => none ? `請寫下您平常方便的時間，${page.from}再和大家協調` : `有什麼要先告訴${page.from}的嗎？（可以不填）`;
 
     function chosen(keys) {
       const by = {}; for (const k of keys) { const [d, p] = k.split('|'); (by[d] = by[d] || []).push(staff() ? nameOf(p) : time(p)); }

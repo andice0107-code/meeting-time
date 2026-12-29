@@ -1,6 +1,6 @@
 // 逐步操作測試：每一段各開一個新的瀏覽器分頁，同時進行
 const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs');
-const FILE=process.argv[2]||'file:///home/user/iep/IEP會議排程小幫手.html';
+const FILE=require('./where').url;
 const KEY='iep-meeting-scheduler-v1';
 (async()=>{
  const b=await chromium.launch({args:['--lang=zh-TW'],env:{...process.env,LANG:'C.UTF-8',LC_ALL:'C.UTF-8',LANGUAGE:'zh_TW'}});let bad=0;
@@ -42,6 +42,11 @@ const KEY='iep-meeting-scheduler-v1';
  T['課表點選與拖曳']=async(p,{st})=>{await p.click('[data-tab=staff]');await p.click('[data-f=p-me]');let s=await st().catch(()=>null);await p.click('[data-w="1|p3"]');s=await st();assert.strictEqual(s.people[0].week['1|p3'],1);
    const a=await p.locator('[data-w="2|p5"]').boundingBox(),z=await p.locator('[data-w="5|p5"]').boundingBox();await p.mouse.move(a.x+20,a.y+20);await p.mouse.down();for(let i=1;i<=12;i++)await p.mouse.move(a.x+20+(z.x-a.x)*i/12,a.y+20);await p.mouse.up();s=await st();for(const w of [2,3,4,5])assert.strictEqual(s.people[0].week[w+'|p5'],1,'週'+w);
    await p.focus('[data-w="1|p3"]');await p.keyboard.press('Enter');s=await st();assert.strictEqual(s.people[0].week['1|p3'],undefined);};
+ T['課表像試算表一樣拖一整塊，拖回來會還原']=async(p,{st})=>{await p.click('[data-do=blank]');await p.click('#dlg >> text=開始輸入');await p.click('[data-tab=staff]');if(await p.locator('[data-f=p-me]').count())await p.click('[data-f=p-me]');
+   const mid=async w=>{const b=await p.locator(`[data-w="${w}"]`).boundingBox();return [b.x+b.width/2,b.y+b.height/2];},ids=(await p.$$eval('[data-w^="1|"]',l=>l.map(x=>x.dataset.w.slice(2))));
+   await p.mouse.move(...await mid('1|'+ids[1]));await p.mouse.down();await p.mouse.move(...await mid('5|'+ids[3]));assert.strictEqual(await p.locator('[data-w].busy').count(),15,'一下子拖到對角');
+   await p.mouse.move(...await mid('3|'+ids[2]));assert.strictEqual(await p.locator('[data-w].busy').count(),6,'拖回來會還原');await p.mouse.up();await p.waitForTimeout(100);let s=await st();assert.deepStrictEqual(Object.keys(s.people[0].week).sort(),[1,2,3].flatMap(w=>[ids[1],ids[2]].map(q=>w+'|'+q)).sort());
+   await p.mouse.move(...await mid('2|'+ids[1]));await p.mouse.down();await p.mouse.move(...await mid('4|'+ids[4]));await p.mouse.up();await p.waitForTimeout(100);s=await st();assert.deepStrictEqual(Object.keys(s.people[0].week).sort(),[`1|${ids[1]}`,`1|${ids[2]}`].sort(),'從有課的格子拖，就整塊改成空堂');};
  T['換成自己的資料從頭做一次']=async(p,{st,toast,clip})=>{await p.click('[data-do=blank]');await p.click('#dlg >> text=開始輸入');let s=await st();assert.strictEqual(s.meets.length,0);assert.strictEqual(s.people.length,1);assert.deepStrictEqual(s.people[0].week,{});
    await p.click('[data-do=bulk]');await p.fill('#q-bulk','A1\t一年1班\t王老師\nA2\t一年1班\t王老師\nA3\t二年3班\t林老師');await p.click('#dlg >> text=加入名單');s=await st();assert.strictEqual(s.meets.length,3);assert.deepStrictEqual(s.people.map(x=>x.name),['我','王老師','林老師']);
    await p.click('[data-do=staff]');await p.fill('#q-name','輔導主任');await p.click('#dlg >> text=儲存');await p.click('[data-do=meet][data-m]:not([data-m=""])');await p.selectOption('[data-other]','must');await p.click('#dlg >> text=儲存');s=await st();assert.strictEqual(s.meets[0].must.length,1);
