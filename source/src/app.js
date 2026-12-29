@@ -198,7 +198,7 @@
 
   /* 右上角：收件狀況 */
   function netBar() {
-    if (S.demo) return net || disk.get(MINE) ? btn('回到我的資料', 'mine', {}, 'go') : '';
+    if (S.demo) return net || disk.get(MINE) ? btn('回到我的資料', 'mine', {}, 'go') : framed ? '' : btn('開通連結', 'setup');
     if (!net) return framed ? '' : btn('開通連結', 'setup', {}, 'go');
     const [t, b] = job ? ['收回覆中…', ''] : trouble === 'key' ? ['收件箱的密碼不對', btn('重新開通', 'setup', {}, 'warn')] : trouble ? ['連不上網路，資料先留在這台電腦', btn('再試一次', 'sync', {}, 'warn')] : [lastSay ? `${lastSay} 收過回覆` : '', btn('收新回覆', 'sync', {}, 'quiet')];
     return `<span class="note" role="status">${t}</span>${b}`;
@@ -729,9 +729,9 @@
   const DRAFT = `${KEY}-key`;
   function setup() {
     let key = net ? net.key : disk.get(DRAFT); if (!key) { key = BOX.code(28); disk.set(DRAFT, key); }      // 重新開通時沿用原本的密碼，管理連結才不會變
-    ask('開通連結，做一次就好', `<p>大家填的時間會存在您自己的 Google 帳號裡。請先在這個瀏覽器登入<b>您私人的 Google 帳號</b>，學校帳號可能會擋住家長。</p>
+    ask('開通連結，做一次就好', `<p>大家填的時間會存在您自己的 Google 帳號裡。請用<b>您私人的 Google 帳號</b>，學校帳號可能會擋住家長。</p>
       <ol class="steps"><li><button type="button" class="btn go" id="q-copy">複製收件程式</button></li>
-      <li><a class="btn" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">打開 Google 的程式頁面</a><p>把裡面原本的字全部刪掉，貼上剛才複製的，再按上面的磁碟片圖示存檔。</p></li>
+      <li><a class="btn" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">打開 Google 的程式頁面</a><p>先看右上角的頭像，要是您私人的帳號。把裡面原本的字全部刪掉，貼上剛才複製的，再按磁碟片圖示存檔。</p></li>
       <li><p>按右上角的<b>「部署」</b>，選<b>「新增部署作業」</b>。按齒輪，選<b>「網頁應用程式」</b>。把<b>「誰可以存取」</b>改成<b>「所有人」</b>，再按「部署」。如果跳出「授權存取」，按下去選自己的帳號就好。</p></li>
       <li><label class="f">把出現的「網頁應用程式」網址複製過來，貼在這裡<input type="text" id="q-url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label></li></ol>`,
       [{ t: '取消' }, { t: '測試並開通', go: 1, f() { connect(val('q-url'), key); return false; } }]);

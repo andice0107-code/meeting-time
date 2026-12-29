@@ -25,7 +25,7 @@ const BOX = (() => {
     throw last;
   };
 
-  const idOf = text => (/\/s\/([\w-]{20,})\/exec/.exec(text) || [])[1] || '';
+  const idOf = text => (/\/s\/([\w-]{20,})\/exec/.exec(text) || /^\s*(AKfyc[\w-]{20,})\s*$/.exec(text) || [])[1] || '';      // 只貼「部署作業 ID」也可以
   const read = hash => { const m = /^#?([a-z0-9]{12})(?:\.([\w-]{20,}))?$/.exec(hash.trim()); return m ? { token: m[1], id: m[2] || window.MEETING_BOX || '' } : null; };
   const link = (site, token, id) => `${site}#${token}${id === window.MEETING_BOX ? '' : `.${id}`}`;
   const code = n => { const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(n)); return [...r].map(x => abc[x % abc.length]).join(''); };

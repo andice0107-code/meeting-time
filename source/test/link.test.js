@@ -76,6 +76,9 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     await p.click('#dlg >> text=取消'); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); assert.strictEqual(await clip(p), code, '關掉再開，密碼不變');
     boxes[id] = makeBox(null, code); await p.fill('#q-url', `  ${exec(id)}?x=1 `); await p.click('#dlg .row.end .go'); await p.waitForSelector('#dlg >> text=開通好了');
   };
+  T['從示範畫面直接開通，只貼部署作業 ID 也可以'] = async ({ device, st, clip, idle, plan }) => {
+    const p = await device(pc, plan), id = newId(); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); boxes[id] = makeBox(null, await clip(p)); await p.fill('#q-url', ` ${id} `); await p.click('#dlg .row.end .go'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg [data-do=copyAdmin]'); assert((await clip(p)).includes(`#${id}.`)); await idle(p); const s = await st(p); assert.deepStrictEqual([s.demo, s.meets.length], [false, 0]); assert.match(await p.textContent('#main'), /一次貼上名單/);
+  };
   T['從開通到通知：三位老師三位家長都用手機填'] = async ({ device, st, says, idle, ready, clip, linkFor, linkIn, fill, get, plan }) => {
     const p = await device(pc, plan), { id, box, code, admin } = await ready(p); const key = /var KEY = '(.+?)'/.exec(code)[1]; assert.strictEqual(admin, `${SITE}plan/#${id}.${key}`);
     // 輔導主任也要參加第一場
