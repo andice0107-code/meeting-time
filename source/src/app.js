@@ -474,10 +474,11 @@
       return `<button type="button" class="pick" data-do="parent" data-m="${x.id}" data-f="m-${x.id}" ${!all && x.id === m.id ? 'aria-current="true"' : ''}><b>${esc(x.code)}</b><small>${esc(x.cls)} ${esc(nm(x.teacher))}</small>${st}</button>`;
     }).join('');
     if (all) return `<div class="split three"><div class="list">${list}</div>${overParents()}</div>`;
+    const had = link && m.reply ? asked(m) : null;      // 用連結填的家長，看過哪些時段
     const cell = (k, w) => {
       const b = r.block.get(k), v = m.parent[k] || '', n = keys.indexOf(k) + 1;
       if (b.length) return `<td><button type="button" class="cell ${v === 'y' || v === 'm' ? 'half' : 'busy'}" data-do="say" data-k="${k}" data-f="s-${k}">${v === 'y' || v === 'm' ? '<b>家長行</b>' : ''}<span>${b.length > 1 ? `${b.length} 人` : esc(nm(b[0]))}</span><span>沒空</span></button></td>`;
-      const [c, t] = m.away ? ['y', '可以'] : v === 'y' ? ['y', '可以'] : v === 'm' ? ['m', '勉強'] : v === 'n' ? ['n', '不行'] : ['free', m.replied ? '沒選' : '未回'];
+      const [c, t] = m.away ? ['y', '可以'] : v === 'y' ? ['y', '可以'] : v === 'm' ? ['m', '勉強'] : v === 'n' ? ['n', '不行'] : ['free', !m.replied ? '未回' : had && !had.has(k) ? '沒問過' : '沒選'];
       return `<td><button type="button" class="cell ${c}" data-do="say" data-k="${k}" data-f="s-${k}">${link ? '' : `<b>${n || '新'}</b>`}${t}</button></td>`;
     };
     return `<div class="split three"><div class="list">${list}</div><aside class="side">
