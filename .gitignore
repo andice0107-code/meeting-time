@@ -1,0 +1,7 @@
+# 單一檔案版、排程資料、備份都不要放進公開的儲存庫
+IEP會議排程小幫手.html
+*.json
+!source/site.json
+*.zip
+*.csv
+*.xlsx

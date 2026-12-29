@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>請填寫可以開會的時間</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="請填寫可以開會的時間">
+<meta property="og:description" content="點開就能選，不用登入。">
+<style>
+/* 黑板綠＝時間表，白色＝操作區；粉筆四色：白＝可以、黃＝勉強、紅＝有問題、藍＝可以按 */
+:root{color-scheme:light;
+  --board:#1f4a3c;--board2:#173a2f;--chalk:#f4f6ee;--dim:#b4cdc2;--line:rgba(244,246,238,.3);
+  --paper:#fff;--ink:#14261f;--ink2:#47594f;--rule:#c9d4ce;--wash:#edf3f0;
+  --blue:#1756b5;--blue2:#0f4190;--sky:#a9d1ff;--yellow:#ffd95e;--red:#b8301a;--redwash:#fdece8;--tag:#fffef7;--ywash:#fff6d6}
+html{--nav:4.9rem;--pw:5.1rem;font-size:clamp(16px,calc(10.4px + .43vw),21px);scroll-padding-top:9rem}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.06rem/1.55 "Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC","Heiti TC",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.75rem;line-height:1.2}
+h2{font-size:1.4rem;line-height:1.3}
+h3{font-size:1.12rem;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+.board :focus-visible{outline-color:var(--sky)}
+
+/* 按鈕 */
+.btn{min-height:3rem;padding:.45rem 1.1rem;border:2px solid var(--blue);border-radius:.45rem;background:#fff;color:var(--blue2);font-weight:700;line-height:1.3}
+.btn:hover{background:#e8f0fc}
+.btn.go{background:var(--blue);color:#fff}
+.btn.go:hover{background:var(--blue2)}
+.btn.big{width:100%;min-height:4rem;font-size:1.4rem}
+.btn.quiet{border-color:var(--rule);color:var(--ink)}
+.btn.quiet:hover{background:var(--wash)}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.btn.warn:hover{background:var(--redwash)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.grow{flex:1 1 auto}
+/* 表單 */
+label.f{display:grid;gap:.25rem;font-weight:700}
+label.f>span{font-weight:400;color:var(--ink2)}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{font-weight:400;width:100%;min-height:3rem;padding:.45rem .7rem;border:2px solid #8fa39a;border-radius:.4rem;background:#fff}
+textarea{line-height:1.55;resize:vertical}
+/* 填寫頁：上面白色說明、中間黑板選時段、下面固定一條「送出」 */
+.fill{container-type:inline-size;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--board);color:var(--chalk)}
+.fill h1{font-size:1.6rem;outline:0;text-wrap:balance}
+.fill .sample{background:var(--yellow);color:var(--ink);font-weight:700;padding:.5rem 1.2rem}
+.fill .intro{background:var(--paper);color:var(--ink);padding:1.1rem 1.2rem 1.2rem;display:grid;gap:.5rem}
+.fill .intro.only{flex:1;align-content:center;gap:1rem;padding-block:3rem}
+.fill .slots{flex:1;padding:1.1rem 1.2rem 1.8rem;display:grid;gap:1.3rem;align-content:start}
+.fill .tell{background:var(--sky);color:#0c2f5e;font-weight:700;border-radius:.45rem;padding:.6rem .9rem}
+.btn.chalk{background:none;border-color:var(--chalk);color:var(--chalk)}
+.btn.chalk:hover{background:rgba(244,246,238,.14)}
+.btn.chalk[aria-pressed=true]{background:var(--tag);color:var(--ink)}
+.fill .week,.fill .more{display:grid;gap:1.1rem}
+.fill .day{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.6rem,1fr));gap:.6rem}
+.fill .day h2{grid-column:1/-1;font-size:1.3rem;border-top:1px solid var(--line);padding-top:.7rem}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:.4rem;min-height:4.1rem;padding:.35rem .7rem;border:2px solid rgba(244,246,238,.6);border-radius:.5rem;background:none;color:var(--chalk);text-align:left;line-height:1.25;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.slot b{font-size:1.3rem}
+.slot small{grid-row:2;font-size:1rem;color:var(--dim)}
+.slot i{grid-area:1/2/3/3;font-style:normal;font-weight:700;padding:.15rem .5rem;border-radius:.3rem;background:var(--blue);color:#fff;visibility:hidden}
+.slot em{position:absolute;top:-.7rem;right:.5rem;padding:0 .5rem;border-radius:.3rem;background:var(--sky);color:#0c2f5e;font-style:normal;font-weight:700}
+.slot:hover{border-color:var(--chalk)}
+.slot[aria-pressed=true]{background:var(--tag);border-color:var(--tag);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.slot[aria-pressed=true] small{color:var(--ink2)}
+.slot[aria-pressed=true] i{visibility:visible}
+.fill :focus-visible{outline-color:var(--sky)}
+.fill .intro :focus-visible,.fill .bar :focus-visible{outline-color:var(--blue)}
+.fill textarea{color:var(--ink)}
+.fill .more{border-top:1px solid var(--line);padding-top:1.2rem;justify-items:start}
+.fill .more .f{width:100%}
+.fill .more .f>span{color:var(--chalk);font-weight:700}
+.fill .bar{position:sticky;bottom:0;display:flex;gap:.8rem;align-items:center;justify-content:space-between;padding:.7rem 1.2rem max(.7rem,env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);border-top:1px solid var(--rule);box-shadow:0 -4px 14px rgba(0,0,0,.25)}
+.fill .bar p{line-height:1.35}
+.fill .bar b{font-size:1.5rem}
+.fill .bar .bad{color:var(--red);font-weight:700}
+.fill .bar .btn{flex:none;min-width:8rem;min-height:3.6rem;font-size:1.35rem}
+.fill .chosen{margin:0;padding:0;list-style:none;display:grid;gap:.6rem}
+.fill .chosen li{background:var(--tag);color:var(--ink);border-radius:.45rem;padding:.6rem .9rem;box-shadow:0 3px 0 rgba(0,0,0,.35);font-size:1.15rem}
+.fill .chosen b{display:inline-block;min-width:6.4rem}
+.fill .done{background:var(--tag);color:var(--ink);border-radius:.5rem;padding:1rem 1.2rem;box-shadow:0 3px 0 rgba(0,0,0,.35);display:grid;gap:.5rem}
+.fill .when{font-size:1.9rem;font-weight:700;line-height:1.3}
+@container (min-width:60rem){
+  .fill .intro,.fill .slots,.fill .bar{padding-inline:2rem}
+  .fill .week{grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem .8rem;border-top:1px solid var(--line);padding-top:.7rem}
+  .fill .day{display:contents}
+  .fill .day h2{grid-column:var(--c);grid-row:1;border:0;padding:0}
+  .slot{grid-column:var(--c);grid-row:var(--r);min-height:3.7rem}
+  .fill .chosen,.fill .slots>.done{max-width:none}
+  .fill .chosen{grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.MEETING_BOX = "";</script>
+<script id="net">
+/* ============================================================
+   和收件箱（Google Apps Script）說話
+   BOX.call(代號)  回傳一個函式：把要問的事送過去，拿回答案
+   BOX.id(網址)    從貼上的網址找出收件箱代號
+   連結長這樣：網站#個人代號，或 網站#個人代號.收件箱代號
+   ============================================================ */
+const BOX = (() => {
+  const url = id => `https://script.google.com/macros/s/${id}/exec`;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+
+  const call = id => async q => {
+    const body = JSON.stringify(q), short = q.do !== 'sync' && body.length < 6000;
+    let last;
+    for (let i = 0; i < 3; i++) {      // 網路不穩時自己再試兩次；最後一次換一種送法
+      const stop = new AbortController(), t = setTimeout(() => stop.abort(), 30000);
+      const opt = { credentials: 'omit', cache: 'no-store', signal: stop.signal };
+      try {
+        const r = await (i === 2 && short ? fetch(`${url(id)}?q=${encodeURIComponent(body)}`, opt) : fetch(url(id), { ...opt, method: 'POST', body }));
+        const x = await r.json();
+        if (x.ok || x.why !== 'error') return x;
+        last = new Error(x.text);
+      } catch (e) { last = e; } finally { clearTimeout(t); }
+      if (i < 2) await wait(700 + i * 1500);
+    }
+    throw last;
+  };
+
+  const idOf = text => (/\/s\/([\w-]{20,})\/exec/.exec(text) || [])[1] || '';
+  const read = hash => { const m = /^#?([a-z0-9]{12})(?:\.([\w-]{20,}))?$/.exec(hash.trim()); return m ? { token: m[1], id: m[2] || window.MEETING_BOX || '' } : null; };
+  const link = (site, token, id) => `${site}#${token}${id === window.MEETING_BOX ? '' : `.${id}`}`;
+  const code = n => { const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(n)); return [...r].map(x => abc[x % abc.length]).join(''); };
+  return { call, id: idOf, read, link, code };
+})();
+</script>
+<script id="fill">
+/* ============================================================
+   填寫頁：家長、導師、行政點開連結以後看到的畫面
+   FILL(放在哪裡, { token, call, banner, sent })
+     call(要問的事)  去問收件箱，回傳 Promise
+     banner          預覽或示範時，最上面多一行說明
+     sent            送出成功後要做的事
+   ============================================================ */
+const FILL = (() => {
+  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const at = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n); };
+  const md = d => `${at(d).getMonth() + 1}/${at(d).getDate()}（${'日一二三四五六'[at(d).getDay()]}）`;
+  const later = (t, n) => { const x = Math.min(1439, +t.slice(0, 2) * 60 + +t.slice(3) + n); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+  const list = map => Object.keys(map || {}).sort().reduce((out, d) => out.concat(map[d].split(' ').map(p => `${d}|${p}`)), []);
+  const pack = keys => keys.reduce((out, k) => { const [d, p] = k.split('|'); out[d] = out[d] ? `${out[d]} ${p}` : p; return out; }, {});
+
+  return function (el, { token, call, banner = '', sent }) {
+    let page = null, reply = null, slots = [], picks = new Set(), fresh = new Set(), note = '', none = false, view = 'load', tell = '', busy = false, dirty = false;
+    const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
+    const staff = () => page.k === 's';
+    const word = () => staff() ? '時段' : '時間';
+    const time = p => (page.ps.find(x => x[0] === p) || ['', '', ''])[2];
+    const nameOf = p => (page.ps.find(x => x[0] === p) || ['', ''])[1];
+
+    async function open() {
+      view = 'load'; draw();
+      let r; try { r = await call({ do: 'open', t: token }); } catch { view = 'offline'; return draw(); }
+      if (!r.ok) { view = r.why === 'none' ? 'gone' : 'offline'; return draw(); }
+      page = r.page; reply = r.reply; read(); draw();
+    }
+
+    /* 把收件箱給的資料排成一格一格的時段 */
+    function read() {
+      const days = Object.keys(page.on).sort(), first = days.length ? at(days[0]) : new Date();
+      const monday = new Date(first); monday.setDate(first.getDate() - (first.getDay() + 6) % 7);
+      slots = [];
+      for (const d of days) {
+        const has = page.on[d].split(' ');
+        page.ps.forEach(([id, name, s], i) => { if (has.includes(id)) slots.push({ k: `${d}|${id}`, d, id, name, s, r: i, c: (at(d).getDay() + 6) % 7, w: Math.floor(Math.round((at(d) - monday) / 864e5) / 7) }); });
+      }
+      const y = list(reply && reply.y), known = new Set([...y, ...list(reply && reply.n)]);
+      picks = new Set(y.filter(k => slots.some(s => s.k === k)));
+      note = reply ? reply.note : ''; none = !!reply && !y.length; dirty = false;
+      fresh = new Set(reply ? slots.filter(s => !known.has(s.k)).map(s => s.k) : []);
+      view = page.fix ? 'fixed' : reply && !fresh.size ? 'thanks' : 'form';
+      tell = '';
+    }
+
+    /* ---------- 畫面 ---------- */
+    function draw() {
+      el.innerHTML = `<div class="fill">${banner ? `<p class="sample">${esc(banner)}</p>` : ''}${({ load, offline, gone, form, thanks, fixed })[view]()}</div>`;
+      if (view === 'form') count();
+      const h = $('h1'); if (h && view !== 'load') { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      (el.closest('dialog') || window).scrollTo(0, 0);
+    }
+    const plain = (title, text, button = '') => `<div class="intro only"><h1>${title}</h1>${text}${button}</div>`;
+    const load = () => plain('正在打開…', '<p>第一次打開大約要兩三秒。</p>');
+    const offline = () => plain('現在連不上', '<p>可能是網路不穩，請再試一次。還是不行的話，請直接告訴老師您可以的時間。</p>', '<p><button type="button" class="btn go" data-f="open">再試一次</button></p>');
+    const gone = () => plain('這個連結打不開資料', '<p>可能是網址沒有複製完整，或這次的會議已經結束。請再跟老師拿一次連結。</p>');
+
+    const place = () => page.place ? `，在${esc(page.place)}` : '';
+    function intro() {
+      const n = page.list ? page.list.length : 1;
+      const by = page.by ? `<p><b>請在 ${md(page.by)}前填好。</b></p>` : '';
+      return staff()
+        ? `<h1>${esc(page.who)}，請選您可以開會的時段</h1><p>${esc(page.title)}，您有 ${n} 場：${page.list.map(esc).join('、')}。每場大約 ${esc(page.min)} 分鐘${place()}。</p><p>點一下選起來，再點一下取消。${slots.length > n * 2 ? `選 ${n * 2} 個以上，比較容易排到。` : '選越多，越容易排到。'}</p>${by}`
+        : `<h1>家長您好，請選您可以來開會的時間</h1><p>${esc(page.cls)}孩子的「${esc(page.what)}」，大約 ${esc(page.min)} 分鐘${place()}。</p><p>點一下選起來，再點一下取消。${slots.length > 3 ? '選 3 個以上，比較容易排到。' : '選越多，越容易排到。'}</p>${by}`;
+    }
+
+    function form() {
+      if (!slots.length) return plain('目前沒有可以選的時間', `<p>老師還在整理時段，請晚一點再打開這個連結，或直接跟${esc(page.from)}聯絡。</p>`);
+      const weeks = []; for (const s of slots) (weeks[s.w] = weeks[s.w] || {})[s.d] = [...((weeks[s.w] || {})[s.d] || []), s];
+      const shown = weeks.filter(Boolean), rows = [...new Set(slots.map(s => s.r))].sort((a, b) => a - b);
+      return `<div class="intro">${intro()}</div><div class="slots">
+        ${fresh.size ? `<p class="tell">老師多開了 ${fresh.size} 個${word()}，標「新」的請再看一下。</p>` : ''}
+        <div class="row tools"><button type="button" class="btn chalk" data-f="all">全部選起來</button><button type="button" class="btn chalk" data-f="clear">全部取消</button>${shown.length > 1 && staff() ? `<button type="button" class="btn chalk" data-f="same">每一週都照第一週</button>` : ''}</div>
+        ${shown.map(w => `<section class="week">${Object.keys(w).sort().map(d => `<div class="day"><h2 style="--c:${w[d][0].c + 1}">${md(d)}</h2>${w[d].map(s => `<button type="button" class="slot" data-k="${s.k}" style="--c:${s.c + 1};--r:${rows.indexOf(s.r) + 2}" aria-pressed="${picks.has(s.k)}"><b>${esc(staff() ? s.name : s.s)}</b><small>${staff() ? s.s : `到 ${later(s.s, page.min)}`}</small>${fresh.has(s.k) ? '<em>新</em>' : ''}<i>可以</i></button>`).join('')}</div>`).join('')}</section>`).join('')}
+        <div class="more"><button type="button" class="btn chalk" data-f="none" aria-pressed="${none}">這些${word()}我都不行</button>
+        <label class="f"><span id="ask">${askText()}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
+        <p>您填的內容只有${esc(page.from)}看得到。</p></div></div>
+        <div class="bar"><p id="count" role="status"></p><button type="button" class="btn go" data-f="send">送出</button></div>`;
+    }
+    const askText = () => none ? '請寫下您平常方便的時間，老師再和大家協調' : '有什麼要先告訴老師的嗎？（可以不填）';
+
+    function chosen(keys) {
+      const by = {}; for (const k of keys) { const [d, p] = k.split('|'); (by[d] = by[d] || []).push(staff() ? nameOf(p) : time(p)); }
+      return `<ul class="chosen">${Object.keys(by).sort().map(d => `<li><b>${md(d)}</b>${by[d].map(esc).join('、')}</li>`).join('')}</ul>`;
+    }
+    function thanks() {
+      const y = list(reply.y);
+      return `<div class="intro"><h1>收到了，謝謝您！</h1><p>${y.length ? `您選了 ${y.length} 個${word()}。排好以後，${esc(page.from)}會再通知您。` : `${esc(page.from)}會再和您聯絡，一起找時間。`}</p></div>
+        <div class="slots">${y.length ? chosen(y) : ''}${reply.note ? `<p class="said">您寫的話：${esc(reply.note)}</p>` : ''}
+        <p>想修改的話，按下面的按鈕，或之後再打開同一個連結。</p><p><button type="button" class="btn chalk" data-f="edit">修改我選的${word()}</button></p></div>`;
+    }
+    const fixed = () => `<div class="intro"><h1>會議時間確定了</h1><p>臨時不能來的話，請直接告訴${esc(page.from)}。</p></div>
+      <div class="slots">${page.fix.map(x => `<div class="done"><p class="when">${md(x.d)}<br>${esc(x.s)}–${esc(later(x.s, page.min))}</p><p>${esc(x.t)}${page.place ? `<br>地點：${esc(page.place)}` : ''}${x.w ? `<br>一起開會的有：${esc(x.w)}` : ''}</p></div>`).join('')}</div>`;
+
+    /* 只更新選起來的樣子和下面的數字，畫面不會跳 */
+    function count() {
+      for (const b of $$('.slot')) b.setAttribute('aria-pressed', picks.has(b.dataset.k));
+      const n = picks.size, x = $('#count'), no = $('[data-f=none]');
+      no.setAttribute('aria-pressed', none); $('#ask').textContent = askText();
+      x.className = tell ? 'bad' : '';
+      x.innerHTML = tell ? esc(tell) : none ? '都不行' : n ? `已選 <b>${n}</b> 個${n === 1 && slots.length > 1 ? '，方便的話請再多選幾個' : ''}` : '還沒有選';
+      const go = $('[data-f=send]'); go.disabled = busy; go.textContent = busy ? '送出中…' : '送出';
+    }
+
+    async function send() {
+      if (busy) return;
+      note = $('textarea').value.trim();
+      if (!picks.size && !none && !note) { tell = `還沒有選${word()}。都不行的話，請按「這些${word()}我都不行」。`; count(); return $('[data-f=none]').scrollIntoView({ block: 'center' }); }
+      if (!picks.size && !note) { none = true; tell = '請寫一下您平常什麼時間方便，例如：每週三下午 4 點以後。'; count(); return $('textarea').focus(); }
+      busy = true; tell = ''; count();
+      const y = slots.filter(s => picks.has(s.k)).map(s => s.k), n = slots.filter(s => !picks.has(s.k)).map(s => s.k);
+      let r; try { r = await call({ do: 'send', t: token, y: pack(y), n: pack(n), note }); } catch { r = { why: 'offline' }; }
+      busy = false;
+      if (r.ok) { reply = r.reply; read(); view = 'thanks'; draw(); if (sent) sent(); return; }
+      if (r.why === 'none') { view = 'gone'; return draw(); }
+      tell = '沒有送出去，可能是網路不穩，請再按一次「送出」。'; count();
+    }
+
+    const DO = {
+      open, send,
+      all() { slots.forEach(s => picks.add(s.k)); none = false; },
+      clear() { picks.clear(); },
+      same() { const w = slots[0].w, base = new Set(slots.filter(s => s.w === w && picks.has(s.k)).map(s => `${s.c}|${s.id}`)), asked = new Set(slots.filter(s => s.w === w).map(s => `${s.c}|${s.id}`)); for (const s of slots) if (s.w !== w && asked.has(`${s.c}|${s.id}`)) { if (base.has(`${s.c}|${s.id}`)) picks.add(s.k); else picks.delete(s.k); } if (picks.size) none = false; },
+      none() { none = !none; if (none) picks.clear(); },
+      edit() { none = !picks.size; view = 'form'; draw(); }
+    };
+    el.addEventListener('click', e => {
+      const s = e.target.closest('.slot'), b = e.target.closest('button[data-f]');
+      if (s && el.contains(s)) { const k = s.dataset.k; if (picks.has(k)) picks.delete(k); else picks.add(k); none = false; tell = ''; dirty = true; count(); }
+      else if (b && el.contains(b)) { const f = b.dataset.f; DO[f](); if (['all', 'clear', 'same', 'none'].includes(f)) { tell = ''; dirty = true; count(); if (f === 'none' && none) $('textarea').focus(); } }
+    });
+    el.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { note = e.target.value; dirty = true; if (tell) { tell = ''; count(); } } });
+    open();
+    return { unsent: () => view === 'form' && dirty };
+  };
+})();
+</script>
+<script id="start">
+/* 連結打開後：看網址裡的代號，去收件箱拿這個人的內容 */
+{
+  const app = document.getElementById('app');
+  const go = () => {
+    const x = BOX.read(location.hash);
+    if (!x || !x.id) {
+      app.innerHTML = '<div class="fill"><div class="intro only"><h1>這裡是填寫會議時間的網頁</h1><p>請用老師傳給您的完整連結打開。如果連結分成兩行，要整段一起複製。</p></div></div>';
+      return;
+    }
+    const page = FILL(app, { token: x.token, call: BOX.call(x.id) });
+    addEventListener('beforeunload', e => { if (page.unsent()) { e.preventDefault(); e.returnValue = ''; } });      // 選了還沒送出就要關掉時提醒
+  };
+  addEventListener('hashchange', () => location.reload());
+  go();
+}
+</script>
+</body>
+</html>
