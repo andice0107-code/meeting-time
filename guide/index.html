@@ -94,7 +94,6 @@ details .part{padding:.4rem 1rem 1.2rem}
 details .plain{margin-top:.8rem}
 .shot{display:block;border:2px solid var(--rule);border-radius:.6rem;overflow:hidden;line-height:0}
 .shot img{width:100%;height:auto}
-.shot.small{max-width:53.6rem}
 .shot:hover{border-color:var(--blue)}
 
 /* 手機畫面 */
@@ -105,7 +104,9 @@ figcaption b{display:block;font-size:1.2rem}
 
 .do .shot{margin-top:.6rem}
 /* 傳出去的訊息 */
-.bubble{display:grid;gap:1.1rem;align-self:start;justify-self:start;max-width:62rem;padding:1.2rem 1.5rem;border-radius:1.2rem;border-top-left-radius:.2rem;background:var(--wash);font-size:1.15rem}
+.talk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}
+.talk>div{display:grid;grid-template-rows:auto 1fr}
+.bubble{display:grid;gap:1.1rem;align-content:start;padding:1.2rem 1.5rem;border-radius:1.2rem;border-top-left-radius:.2rem;background:var(--wash);font-size:1.15rem}
 .bubble span{color:var(--blue2);overflow-wrap:anywhere}
 mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5rem;border-radius:.3rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
@@ -131,6 +132,7 @@ mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5
   details{margin-inline:1rem}
   .part,.phones,.faq,.end{padding-inline:1rem}
   .lead h2{font-size:1.65rem}
+  .talk{grid-template-columns:minmax(0,1fr)}
   .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem}
   .phones figure{flex:0 0 78%;scroll-snap-align:center}
   .faq{grid-template-columns:minmax(0,1fr)}
@@ -169,7 +171,7 @@ mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5
         <li>請用您私人的 Google 帳號。學校帳號可能會擋住家長。</li>
         <li>開通好會出現「管理連結」。請存在自己的地方，換電腦時會用到。它看得到所有人填的時間，不要傳給別人。</li>
       </ul></div>
-      <a class="shot small" href="img/setup.webp" target="_blank" rel="noopener"><img src="img/setup.webp" width="857" height="703" alt="開通連結的視窗，裡面有 4 個步驟" loading="lazy"></a></div>
+      <a class="shot" href="img/setup.webp" target="_blank" rel="noopener"><img src="img/setup.webp" width="1240" height="703" alt="開通連結的視窗，裡面有 4 個步驟" loading="lazy"></a></div>
   </details>
 </section>
 
@@ -189,7 +191,7 @@ mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5
     <ol class="do">
       <li><i>5</i><div><b>行政、專輔要參加哪幾位學生的會議，就按那一列的「修改」</b><p>在「還有誰要參加」選「一定要到場」。交書面意見也可以的，選「沒空可改書面」。</p></div></li>
     </ol></div>
-    <a class="shot small" href="img/meet.webp" target="_blank" rel="noopener"><img src="img/meet.webp" width="857" height="631" alt="修改學生的視窗，可以選輔導主任和專輔教師要不要到場" loading="lazy"></a></div>
+    <a class="shot" href="img/meet.webp" target="_blank" rel="noopener"><img src="img/meet.webp" width="1240" height="631" alt="修改學生的視窗，可以選輔導主任和專輔教師要不要到場" loading="lazy"></a></div>
 </section>
 
 <section id="s2">
@@ -279,7 +281,12 @@ mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5
       <li>填寫頁的最上面，黃色那一塊</li>
       <li>「送出」按鈕的旁邊</li>
     </ul></div>
-    <div class="bubble"><p>家長您好，我是資源班老師。<br>想邀請您來參加孩子的「IEP 擬定會議」，大約 40 分鐘，地點在資源班教室。</p><p>請點下面的連結，選您可以來的時間，不用登入。選 3 個以上，比較容易排到：<br><span>https://andice0107.github.io/meeting-time/#…</span></p><p><mark>麻煩在 2/17（三）晚上 11:59 前填好，過了就不能再填，謝謝您！</mark></p></div></div>
+    <div class="talk">
+      <div><h3>傳給老師的訊息</h3>
+        <div class="bubble"><p>導師甲您好，我是資源班老師。<br>期初 IEP 會議有 2 場想請您參加（S01、S02），每場大約 40 分鐘。</p><p>請點下面的連結，選您可以的時段，不用登入。選越多越容易排到：<br><span>https://andice0107.github.io/meeting-time/#…</span></p><p><mark>麻煩在 2/12（五）晚上 11:59 前填好，過了就不能再填，謝謝您！</mark></p></div></div>
+      <div><h3>傳給家長的訊息</h3>
+        <div class="bubble"><p>家長您好，我是資源班老師。<br>想邀請您來參加孩子的「IEP 擬定會議」，大約 40 分鐘，地點在資源班教室。</p><p>請點下面的連結，選您可以來的時間，不用登入。選 3 個以上，比較容易排到：<br><span>https://andice0107.github.io/meeting-time/#…</span></p><p><mark>麻煩在 2/17（三）晚上 11:59 前填好，過了就不能再填，謝謝您！</mark></p></div></div>
+    </div></div>
   <div class="phones">
     <figure><a class="shot phone" href="img/phone-staff.webp" target="_blank" rel="noopener"><img src="img/phone-staff.webp" width="390" height="780" alt="老師的手機畫面，最上面用黃色寫著填寫期限" loading="lazy"></a><figcaption><b>老師打開連結</b>不用登入，也不用裝程式。點一下選起來，再按「送出」。</figcaption></figure>
     <figure><a class="shot phone" href="img/phone-parent.webp" target="_blank" rel="noopener"><img src="img/phone-parent.webp" width="390" height="780" alt="家長的手機畫面，最上面用黃色寫著填寫期限" loading="lazy"></a><figcaption><b>家長打開連結</b>畫面比老師的更簡單，只有日期和時間。只是打開看看，不會送出任何東西。</figcaption></figure>

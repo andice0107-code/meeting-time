@@ -49,7 +49,6 @@ details .part{padding:.4rem 1rem 1.2rem}
 details .plain{margin-top:.8rem}
 .shot{display:block;border:2px solid var(--rule);border-radius:.6rem;overflow:hidden;line-height:0}
 .shot img{width:100%;height:auto}
-.shot.small{max-width:53.6rem}
 .shot:hover{border-color:var(--blue)}
 
 /* 手機畫面 */
@@ -60,7 +59,9 @@ figcaption b{display:block;font-size:1.2rem}
 
 .do .shot{margin-top:.6rem}
 /* 傳出去的訊息 */
-.bubble{display:grid;gap:1.1rem;align-self:start;justify-self:start;max-width:62rem;padding:1.2rem 1.5rem;border-radius:1.2rem;border-top-left-radius:.2rem;background:var(--wash);font-size:1.15rem}
+.talk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}
+.talk>div{display:grid;grid-template-rows:auto 1fr}
+.bubble{display:grid;gap:1.1rem;align-content:start;padding:1.2rem 1.5rem;border-radius:1.2rem;border-top-left-radius:.2rem;background:var(--wash);font-size:1.15rem}
 .bubble span{color:var(--blue2);overflow-wrap:anywhere}
 mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5rem;border-radius:.3rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
@@ -86,6 +87,7 @@ mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5
   details{margin-inline:1rem}
   .part,.phones,.faq,.end{padding-inline:1rem}
   .lead h2{font-size:1.65rem}
+  .talk{grid-template-columns:minmax(0,1fr)}
   .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem}
   .phones figure{flex:0 0 78%;scroll-snap-align:center}
   .faq{grid-template-columns:minmax(0,1fr)}

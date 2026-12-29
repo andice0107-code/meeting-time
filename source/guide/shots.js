@@ -44,14 +44,14 @@ function mark(l) {
   const tool = async (name, now, state, act, clip, size = PC) => {
     if (!name.includes(only)) return;
     boxes[HOME] = makeBox(KEY); const c = await b.newContext({ ...size, locale: 'zh-TW', timezoneId: 'Asia/Taipei', reducedMotion: 'reduce' }), p = await c.newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => console.log(name, '錯誤', e.message));
-    await p.clock.setFixedTime(new Date(now)); await p.goto(`http://andice0107.github.io/meeting-time/plan/#${HOME}.${KEY}`); await p.waitForFunction(() => /收過回覆/.test(document.querySelector('#net').textContent));
+    await p.clock.setFixedTime(new Date(now)); await p.goto(`http://andice0107.github.io/meeting-time/plan/${state ? `#${HOME}.${KEY}` : ''}`); if (state) await p.waitForFunction(() => /收過回覆/.test(document.querySelector('#net').textContent));      // 沒有 state：第一次打開，還沒開通
     if (state) { await p.evaluate(stage, [STORE, state]); await p.reload(); await p.waitForFunction(() => /收過回覆/.test(document.querySelector('#net').textContent)); }
     await p.addStyleTag({ content: 'html{font-size:17.5px!important}' });
     const marks = await act(p, boxes[HOME]) || []; await p.mouse.move(-20, -20); await p.waitForTimeout(150); if (marks.length) await p.evaluate(mark, marks);
     const at = typeof clip === 'function' ? await clip(p) : clip; await snap(p, name, at); await c.close();
   };
-  /* 一個對話框的範圍 */
-  const dialog = async p => { const r = await p.locator('dialog[open]').boundingBox(); return { x: Math.max(0, r.x - 26), y: Math.max(0, r.y - 26), width: r.width + 52, height: r.height + 52 }; };
+  /* 開著對話框的時候：寬度拍整個畫面，和其他圖一樣大，上下只留對話框附近 */
+  const dialog = async p => { const r = await p.locator('dialog[open]').boundingBox(); return { y: Math.max(0, r.y - 26), height: r.height + 52 }; };
   const tab = (p, t) => p.click(`[data-tab=${t}]`);
   const people = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)).S, STORE).then(S => [...S.people.slice(1), ...S.meets]);
   /* 等內容存到收件箱，再替這些人送出回覆（每兩格選一格左右），最後按「收新回覆」 */
@@ -78,7 +78,7 @@ function mark(l) {
   await tool('plan-done', T.plan, { who: 'done' }, async p => { await tab(p, 'plan'); await p.click('[data-do=run]'); return [[2, '#side .card.r', { pad: 4, at: 'tr' }]]; }, { height: 720 });
   await tool('notify', T.plan, { who: 'done' }, async p => { await tab(p, 'plan'); await p.click('[data-do=run]'); await tab(p, 'notify'); return [[1, '[data-do=pinall]', { at: 'L' }], [2, '[data-do=show]', { at: 'L' }], [3, '[data-do=copySheet]', { at: 'L' }]]; }, { height: 640 });
   await tool('notify-mail', T.plan, { who: 'done' }, async p => { await tab(p, 'plan'); await p.click('[data-do=run]'); await tab(p, 'notify'); await p.evaluate(() => { const y = document.querySelector('.cards').closest('section').getBoundingClientRect().top + scrollY; scrollTo(0, y - 98); }); await p.waitForTimeout(100); return [[4, '.cards [data-do=copyText]', { at: 'R' }]]; }, { height: 600 });
-  await tool('setup', T.start, { who: 'all' }, async p => { await p.click('[data-do=files]'); await p.click('[data-file=setup]'); }, dialog);
+  await tool('setup', T.start, null, async p => { await p.click('#net [data-do=setup]'); }, dialog);
 
   /* 大家用手機看到的畫面。先讓排程工具把每個人的內容存進收件箱，再用手機打開那個人的連結 */
   const phones = async (list, now, state, act) => {
