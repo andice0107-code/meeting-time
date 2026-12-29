@@ -58,7 +58,7 @@ function DEMO() {
   meets[14].note = '早上要請假，勉強可以。';
   return {
     v: 1, demo: true, title: '期初 IEP 會議', from: '2027-02-22', to: '2027-03-05', skip: {},
-    place: '資源班教室', minutes: 40, maxDay: 3, group: true, myTitle: '資源班老師', replyBy: '2027-02-17',
+    place: '資源班教室', minutes: 40, maxDay: 3, group: true, myTitle: '資源班老師', staffBy: '2027-02-12', parentBy: '2027-02-17', staffShut: 0, parentShut: 0,
     periods: PERIODS.map(p => ({ ...p })), people, meets, plan: {}, ran: false
   };
 }

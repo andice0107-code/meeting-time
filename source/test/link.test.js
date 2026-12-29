@@ -27,18 +27,20 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     const idle = p => p.waitForFunction(() => { const x = document.querySelector('#net'); return x && /收過回覆/.test(x.textContent); });
     const list = '10205\t一年2班\t王老師\n10218\t一年2班\t王老師\n30112\t三年1班\t林老師';
     /* 換成自己的資料、貼名單、點課表、開通 */
-    const ready = async (p, { connect = true, rows = list } = {}) => {
+    const dates = async p => { for (const [t, g] of [['parents', 'p'], ['staff', 's']]) { await p.click(`[data-tab=${t}]`); await p.click(`[data-f=${t === 'staff' ? 'p' : 'm'}-all]`); await p.click(`[data-do=due][data-g=${g}] >> nth=1`); } };      // 老師、家長的期限都選一週後
+    const ready = async (p, { connect = true, rows = list, due = true } = {}) => {
       await p.click('[data-do=blank]'); await p.click('#dlg >> text=開始輸入'); await p.click('[data-do=bulk]'); await p.fill('#q-bulk', rows); await p.click('#dlg >> text=加入名單');
       await p.click('[data-tab=staff]'); if (await p.locator('[data-f=p-me]').count()) await p.click('[data-f=p-me]'); for (const w of ['1|p1', '1|p2', '2|p3', '3|p4', '4|p6']) await p.click(`[data-w="${w}"]`);
       if (!connect) return {};
       const id = newId(); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); const code = await clip(p); boxes[id] = makeBox(null, code);
-      await p.fill('#q-url', exec(id)); await p.click('#dlg >> text=測試並開通'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg [data-do=copyAdmin]'); const admin = await clip(p); await idle(p);
+      await p.fill('#q-url', exec(id)); await p.click('#dlg >> text=測試並開通'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg [data-do=copyAdmin]'); const admin = await clip(p); await idle(p); if (due) { await dates(p); await get(p); await idle(p); }
       return { id, box: boxes[id], code, admin: admin.replace('https:', 'http:') };
     };
+    const get = p => p.click('#net [data-do=sync]');
     const linkIn = text => /https?:\/\/\S+/.exec(text)[0].replace('https:', 'http:');
     /* 拿某個人的連結（按「複製訊息」） */
     const linkFor = async (p, name) => {
-      const parent = !/老師|主任/.test(name); await p.click(`[data-tab=${parent ? 'parents' : 'staff'}]`); await p.click(`.list .pick:has(b:text-is("${name}"))`); await p.click('.side [data-do=copyLink]'); const t = await clip(p); await idle(p); return { text: t, url: linkIn(t) };
+      const parent = !/老師|主任/.test(name); await p.click(`[data-tab=${parent ? 'parents' : 'staff'}]`); await p.click(`.list .pick:has(b:text-is("${name}"))`); await p.click('.side [data-do=copyLink]'); if (parent && await p.evaluate(() => document.querySelector('#dlg').open)) await p.click('#dlg >> text=還是要複製'); const t = await clip(p); await idle(p); return { text: t, url: linkIn(t) };
     };
     /* 用手機填：picks 是第幾格，或 'all'、'none' */
     const fill = async (url, picks, note, kind = phone) => {
@@ -48,9 +50,8 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
       if (note) await p.fill('[data-f=note]', note);
       await p.click('[data-f=send]'); await p.waitForSelector('h1:text("收到了，謝謝您！")'); return p;
     };
-    const get = p => p.click('#net [data-do=sync]');
     const saved = async p => { await p.waitForTimeout(1800); await idle(p); };      // 修改後 1.5 秒會自動存上去
-    try { await fn({ saved, device, clip, st, says, idle, ready, linkFor, linkIn, fill, get, plan: `${SITE}plan/` }); assert.deepStrictEqual(errs, []); console.log('通過', name); }
+    try { await fn({ saved, device, clip, st, says, idle, ready, dates, linkFor, linkIn, fill, get, plan: `${SITE}plan/` }); assert.deepStrictEqual(errs, []); console.log('通過', name); }
     catch (e) { bad++; console.log('失敗', name, '\n   ', (e.stack || e.message).split('\n').slice(0, 9).join('\n    '), errs.length ? `\n    頁面錯誤：${errs.join('｜').slice(0, 300)}` : ''); let i = 0; for (const c of open) for (const p of c.pages()) await p.screenshot({ path: `/tmp/fail_link_${name}_${++i}.png` }).catch(() => {}); }
     for (const c of open) await c.close();
   };
@@ -76,9 +77,9 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     await p.click('#dlg >> text=取消'); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); assert.strictEqual(await clip(p), code, '關掉再開，密碼不變');
     boxes[id] = makeBox(null, code); await p.fill('#q-url', `  ${exec(id)}?x=1 `); await p.click('#dlg .row.end .go'); await p.waitForSelector('#dlg >> text=開通好了');
   };
-  T['正式的收件箱用短連結，長的連結也還能用'] = async ({ device, clip, idle, plan, ready, linkFor, fill, get, says, st }) => {
+  T['正式的收件箱用短連結，長的連結也還能用'] = async ({ device, clip, idle, dates, plan, ready, linkFor, fill, get, says, st }) => {
     const HOME = JSON.parse(fs.readFileSync(path.join(__dirname, '../site.json'), 'utf-8')).home, p = await device(pc, plan); assert.match(HOME, /^AKfycb/);
-    await ready(p, { connect: false }); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); boxes[HOME] = makeBox(null, await clip(p)); await p.fill('#q-url', exec(HOME)); await p.click('#dlg >> text=測試並開通'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg .row.end button'); await idle(p);
+    await ready(p, { connect: false }); await p.click('#net [data-do=setup]'); await p.click('#q-copy'); boxes[HOME] = makeBox(null, await clip(p)); await p.fill('#q-url', exec(HOME)); await p.click('#dlg >> text=測試並開通'); await p.waitForSelector('#dlg >> text=開通好了'); await p.click('#dlg .row.end button'); await idle(p); await dates(p);
     const a = await linkFor(p, '王老師'), c = await linkFor(p, '林老師'); assert.match(a.url, /meeting-time\/#[a-z0-9]{12}$/); assert(a.url.length < 60);
     await fill(a.url, [0, 1]); await fill(`${c.url}.${HOME}`, [2]); await get(p); await says(p, /王老師、林老師填好了/); assert.strictEqual((await st(p)).demo, false); delete boxes[HOME];
   };
@@ -93,7 +94,7 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     const links = Object.fromEntries([...group.matchAll(/^(王老師|林老師|輔導主任)\n(https:\S+|http:\S+)$/gm)].map(m => [m[1], m[2].replace('https:', 'http:')])); assert.deepStrictEqual(Object.keys(links), ['王老師', '林老師', '輔導主任']); assert.strictEqual(new Set(Object.values(links)).size, 3);
     for (const u of Object.values(links)) assert.match(u, new RegExp(`^${SITE}#[a-z0-9]{12}\\.${id}$`)); assert.strictEqual(await p.locator('tr:has-text("等他填")').count(), 3);
     // 還沒有老師填，問家長太早
-    await p.click('[data-tab=parents]'); assert.strictEqual(await p.locator('.over tr:has-text("先等")').count(), 3); assert.match(await p.textContent('.over p'), /等老師填好再傳給家長/);
+    await p.click('[data-tab=parents]'); assert.strictEqual(await p.locator('.over tr:has-text("先等")').count(), 3); assert.match(await p.textContent('.over > p'), /等老師填好再傳給家長/);
     const w = await fill(links['王老師'], 'all'); assert.match(await w.textContent('.chosen'), /早自習/); await fill(links['林老師'], [0, 3, 5, 9, 12]); await get(p); await says(p, /王老師、林老師填好了/);
     // 主任打開時，王老師已經說可以的時段才會列出來
     const boss = await fill(links['輔導主任'], [1, 6, 8, 11, 14], '3/3 要去開會'); assert.match(await boss.textContent('.said'), /3\/3 要去開會/); await get(p); await says(p, /輔導主任（有留言）填好了/); await p.click('[data-tab=staff]'); assert.match(await p.textContent('.over'), /3 位老師都填好了/); assert.match(await p.textContent('.over'), /3\/3 要去開會/);
@@ -187,6 +188,54 @@ const pc = { viewport: { width: 1366, height: 700 } }, phone = { viewport: { wid
     await p.click('[data-f=p-all]').catch(() => {}); assert.match(await p.textContent('.over'), /提醒還沒填的老師/); const one = await linkFor(p, '王老師'); assert.match(one.text, /^王老師您好，提醒您填一下可以開會的時段/); await fill(one.url, [0, 1]); await get(p); await says(p, /王老師填好了/);
     await p.click('[data-f=p-all]'); await p.click('[data-do=copyGroup]'); const t = await clip(p); assert.match(t, /還沒填的老師，再麻煩點自己名字下面的連結/); assert(/林老師\n/.test(t) && !/王老師\n/.test(t));
   };
+  /* ---------- 填寫期限 ---------- */
+  const ymd = n => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, md = k => { const [y, m, d] = k.split('-').map(Number); return `${m}/${d}（${'日一二三四五六'[new Date(y, m - 1, d).getDay()]}）`; };
+  const until = async (p, g, n) => { await p.fill(`[data-in=${g}]`, ymd(n)); await p.press(`[data-in=${g}]`, 'Tab'); };
+  T['沒選期限不能複製；選了以後訊息、填寫頁都寫清楚'] = async ({ device, st, says, idle, ready, clip, linkFor, fill, plan }) => {
+    const p = await device(pc, plan); await ready(p, { due: false }); await p.click('[data-tab=staff]'); await p.click('[data-f=p-all]').catch(() => {}); assert.match(await p.textContent('.due'), /先選老師要填到哪一天/);
+    await p.click('[data-do=copyGroup]'); await says(p, /先選老師要填到哪一天，再複製/); assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.in), 'staffBy'); await p.click('tr:has-text("王老師") [data-do=copyLink]'); assert.strictEqual(await p.evaluate(() => window.__clip || ''), '', '沒有複製到東西'); assert((await st(p)).people.every(x => !x.told));
+    await p.click('[data-do=due] >> nth=0'); await says(p, /老師可以填到 .*晚上 11:59/); assert.strictEqual((await st(p)).staffBy, ymd(3)); assert.match(await p.textContent('.due'), /還有 3 天/); const a = await linkFor(p, '王老師'); assert(a.text.endsWith(`麻煩在 ${md(ymd(3))}晚上 11:59 前填好，過了就不能再填，謝謝您！`), a.text);
+    const w = await device(phone, a.url); await w.waitForSelector('.slot'); assert.strictEqual(await w.textContent('.till'), `填寫期限：${md(ymd(3))}晚上 11:59過了就不能再填。`); assert.match(await w.textContent('.bar'), /晚上 11:59 截止/); await w.locator('.slot').nth(0).tap(); await w.tap('[data-f=send]'); await w.waitForSelector('.chosen'); assert((await w.textContent('body')).includes(`${md(ymd(3))}晚上 11:59 以前都可以按下面的按鈕`));
+    // 家長那邊要另外選。老師還沒全部填好，會先問一次
+    await p.click('[data-tab=parents]'); await p.click('tr:has-text("30112") [data-do=copyLink]'); await says(p, /先選家長要填到哪一天/); await until(p, 'parentBy', 5); await p.click('tr:has-text("30112") [data-do=copyLink]'); assert.match(await p.textContent('#dlg'), /林老師還沒填時間/); await p.click('#dlg >> text=等老師填好再傳'); assert.strictEqual(await p.evaluate(() => window.__clip || ''), '');
+    await p.click('tr:has-text("30112") [data-do=copyLink]'); await p.click('#dlg >> text=還是要複製'); assert.match(await clip(p), new RegExp(`${md(ymd(5))}晚上 11:59 前填好`)); assert.strictEqual((await st(p)).staffBy, ymd(3));
+  };
+  T['過了期限：連結只能看，晚送的不放進來，延後就能再用'] = async ({ device, st, says, idle, ready, linkFor, fill, get, saved, plan }) => {
+    const p = await device(pc, plan), { box } = await ready(p), a = await linkFor(p, '王老師'), c = await linkFor(p, '林老師'); await fill(a.url, [0, 1], '3/3 要開會'); await get(p); await says(p, /王老師（有留言）填好了/);
+    const open = await device(phone, c.url); await open.waitForSelector('.slot'); await open.locator('.slot').nth(2).tap();      // 截止前就打開，一直放著
+    await p.click('[data-tab=staff]'); await p.click('[data-f=p-all]'); await until(p, 'staffBy', -2); await saved(p); assert.match(await p.textContent('.due'), /老師的填寫已經截止/); assert.strictEqual(await p.locator('[data-do=copyGroup]').count(), 0); assert.match(await p.textContent('tr:has-text("林老師")'), /到截止都沒有填/); assert.match(await p.textContent('tr:has-text("王老師")'), /填好了，選了 2 個時段/);
+    await p.click('tr:has-text("林老師") [data-do=copyLink]'); await says(p, /老師的期限已經過了，先選新的日期再複製/);
+    const w = await device(phone, a.url); await w.waitForSelector('h1:text("填寫時間已經截止")'); assert.strictEqual(await w.locator('.chosen li').count(), 1); assert.match(await w.textContent('body'), /您之前填的已經收到了.*3\/3 要開會/s); assert.strictEqual(await w.locator('button').count(), 0, '沒有可以送出的按鈕');
+    const x = await device(phone, c.url); await x.waitForSelector('h1:text("填寫時間已經截止")'); assert.match(await x.textContent('body'), /您還沒有填，請直接告訴資源班老師/); assert.strictEqual(await x.locator('button').count(), 0);
+    // 截止前打開、截止後才送：收件箱會收到，但是不放進排程
+    await open.tap('[data-f=send]'); await open.waitForSelector('.chosen'); await get(p); await says(p, /林老師在截止以後才送出，沒有放進來/); let s = await st(p), lin = s.people.find(y => y.name === '林老師'); assert.deepStrictEqual([lin.done, lin.dates, lin.reply], [false, {}, undefined]); assert.match(await p.textContent('tr:has-text("林老師")'), /截止以後才填，沒有放進來/);
+    await p.click('[data-f=p-all]'); await p.click('.list .pick:has(b:text-is("林老師"))'); assert.strictEqual(await p.locator('.side .msg, .side [data-do=copyLink]').count(), 0, '不放過期的訊息'); await p.click('.side [data-do=see]'); await p.waitForSelector('#see >> text=填寫時間已經截止'); await p.click('[data-eye]');
+    // 期限往後改：同一個連結又能填，剛才晚送的也放進來
+    await p.click('[data-f=p-all]'); await p.click('[data-do=due] >> nth=0'); await get(p); await says(p, /林老師填好了/); s = await st(p); assert.strictEqual(Object.keys(s.people.find(y => y.name === '林老師').dates).length > 0, true); await saved(p); await x.reload(); await x.waitForSelector('.chosen'); await x.tap('[data-f=edit]'); await x.waitForSelector('.slot'); await w.reload(); await w.waitForSelector('[data-f=edit]');
+    assert.strictEqual([...box.data.keys()].filter(k => k.startsWith('r_')).length, 2);
+  };
+  T['現在就截止，再重新開放；填到一半過期會留下選的時間'] = async ({ device, st, says, ready, linkFor, saved, plan }) => {
+    const p = await device(pc, plan), { box } = await ready(p), a = await linkFor(p, '王老師'); await p.click('[data-tab=parents]'); assert.strictEqual(await p.locator('[data-do=shut]').count(), 0, '家長還沒傳，不用提早截止'); await p.click('[data-tab=staff]'); await p.click('[data-f=p-all]'); await p.click('[data-do=shut]'); await says(p, /已經截止，老師打開連結只能看/); await saved(p); const w = await device(phone, a.url); await w.waitForSelector('h1:text("填寫時間已經截止")'); assert((await w.textContent('body')).includes(`這次收到 ${md(ymd(0))}為止`));
+    await p.click(`text=重新開放到 ${md(ymd(7))}`); assert.strictEqual((await st(p)).staffShut, 0); await saved(p); await w.reload(); await w.waitForSelector('.slot'); await p.click('[data-do=shut]'); await p.click('[data-do=undo]'); assert.strictEqual((await st(p)).staffShut, 0, '也可以按復原');
+    // 填到一半剛好過期
+    await w.locator('.slot').nth(1).tap(); await w.evaluate(() => { const now = Date.now; Date.now = () => now() + 9 * 864e5; }); await w.tap('[data-f=send]'); await w.waitForSelector('h1:text("填寫時間已經截止")'); assert.match(await w.textContent('body'), /剛才選的沒有送出去.*請把下面這幾個時段直接告訴資源班老師/s); assert.strictEqual(await w.locator('.chosen li').count(), 1); assert.strictEqual([...box.data.keys()].filter(k => k.startsWith('r_')).length, 0);
+  };
+  T['雲端是舊的資料：換一台電腦打開，連結會補上期限'] = async ({ device, st, idle, ready, linkFor, saved, plan }) => {
+    const p = await device(pc, plan), { box, admin } = await ready(p), a = await linkFor(p, '王老師'); await saved(p); await p.context().close();
+    // 把收件箱裡的內容改回舊版的樣子
+    const parts = +box.data.get('parts'), old = JSON.parse(Array.from({ length: parts }, (_, i) => box.data.get(`plan_${i}`)).join('')); for (const k of ['staffBy', 'parentBy', 'staffShut', 'parentShut']) delete old[k]; old.replyBy = ymd(-3); box.data.set('plan_0', JSON.stringify(old)); for (let i = 1; i < parts; i++) box.data.set(`plan_${i}`, ''); for (const k of [...box.data.keys()].filter(k => k.startsWith('p_'))) { const x = JSON.parse(box.data.get(k)); delete x.end; box.data.set(k, JSON.stringify(x)); }
+    const w = await device(phone, a.url); await w.waitForSelector('.slot'); const q = await device(pc, admin); await q.waitForFunction(() => /3 位學生/.test(document.querySelector('#nav').textContent)); const s = await st(q).catch(() => null); await q.click('[data-tab=staff]'); await saved(q); assert.strictEqual((await st(q)).staffBy, ymd(-3)); assert(JSON.parse(box.data.get(`p_${a.url.split('#')[1].split('.')[0]}`)).end > 1e12); await w.reload(); await w.waitForSelector('h1:text("填寫時間已經截止")');
+  };
+
+  T['使用說明：從工具打得開，圖都在，也回得去'] = async ({ device, ready, plan }) => {
+    const p = await device(pc, plan); await ready(p); const [g] = await Promise.all([p.context().waitForEvent('page'), p.click('#head a:text("使用說明")')]); await g.waitForLoadState(); assert.strictEqual(g.url(), `${SITE}guide/`); g.setDefaultTimeout(5000);
+    await g.click('summary'); for (const x of await g.locator('img').all()) { await x.scrollIntoViewIfNeeded(); await x.evaluate(i => i.complete || new Promise(ok => { i.onload = i.onerror = ok; })); assert(await x.evaluate(i => i.naturalWidth === 2 * i.getAttribute('width') && i.alt.length > 5), await x.getAttribute('src')); }
+    for (const n of await g.locator('nav a').all()) { await n.click(); await g.waitForFunction(h => document.querySelector('nav [aria-current]').hash === h, await n.getAttribute('href')); }
+    // 說明裡寫的按鈕，在工具裡都真的有
+    const said = new Set([...(await g.textContent('main')).matchAll(/按(?:一次|這個|卡片上的)?「([^」]+)」/g)].map(m => m[1])), src = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../src/fill.js'), 'utf8'); assert(said.size > 12); for (const w of said) assert(src.includes(w), `工具裡沒有「${w}」`);
+    await g.click('header .btn'); await g.waitForSelector('#nav'); assert.strictEqual(g.url(), plan);
+  };
+
   T['換一個收件箱會提醒重傳；同一個分頁貼管理連結也能用'] = async ({ device, st, clip, idle, ready, linkFor, plan }) => {
     const p = await device(pc, plan), { admin, code } = await ready(p), a = await linkFor(p, '王老師'); const id = newId(); boxes[id] = makeBox(null, code);
     await p.click('[data-do=files]'); await p.click('[data-file=setup]'); await p.click('#q-copy'); assert.strictEqual(await clip(p), code, '重新開通沿用同一個密碼'); await p.fill('#q-url', exec(id)); await p.click('#dlg .row.end .go'); await p.waitForSelector('#dlg >> text=要重新傳一次'); await p.click('#dlg >> text=完成'); await idle(p); await p.waitForTimeout(500);

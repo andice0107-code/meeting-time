@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IEP 會議排程小幫手使用說明</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<style>
+/* 黑板綠＝時間表，白色＝操作區；粉筆四色：白＝可以、黃＝勉強、紅＝有問題、藍＝可以按 */
+:root{color-scheme:light;
+  --board:#1f4a3c;--board2:#173a2f;--chalk:#f4f6ee;--dim:#b4cdc2;--line:rgba(244,246,238,.3);
+  --paper:#fff;--ink:#14261f;--ink2:#47594f;--rule:#c9d4ce;--wash:#edf3f0;
+  --blue:#1756b5;--blue2:#0f4190;--sky:#a9d1ff;--yellow:#ffd95e;--red:#b8301a;--redwash:#fdece8;--tag:#fffef7;--ywash:#fff6d6}
+html{--nav:4.9rem;--pw:5.1rem;font-size:clamp(16px,calc(10.4px + .43vw),21px);scroll-padding-top:9rem}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.06rem/1.55 "Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC","Heiti TC",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1{font-size:1.75rem;line-height:1.2}
+h2{font-size:1.4rem;line-height:1.3}
+h3{font-size:1.12rem;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+.board :focus-visible{outline-color:var(--sky)}
+
+/* 按鈕 */
+.btn{min-height:3rem;padding:.45rem 1.1rem;border:2px solid var(--blue);border-radius:.45rem;background:#fff;color:var(--blue2);font-weight:700;line-height:1.3}
+.btn:hover{background:#e8f0fc}
+.btn.go{background:var(--blue);color:#fff}
+.btn.go:hover{background:var(--blue2)}
+.btn.big{width:100%;min-height:4rem;font-size:1.4rem}
+.btn.quiet{border-color:var(--rule);color:var(--ink)}
+.btn.quiet:hover{background:var(--wash)}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.btn.warn:hover{background:var(--redwash)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.grow{flex:1 1 auto}
+/* 表單 */
+label.f{display:grid;gap:.25rem;align-content:start;font-weight:700}
+label.f>span{font-weight:400;color:var(--ink2)}
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{font-weight:400;width:100%;min-height:3rem;padding:.45rem .7rem;border:2px solid #8fa39a;border-radius:.4rem;background:#fff}
+textarea{line-height:1.55;resize:vertical}
+/* 使用說明：和排程工具同一套顏色。橘色號碼對應圖上的橘色號碼 */
+html{scroll-padding-top:4.6rem}
+:root{--mark:#e8590c}
+header{display:flex;flex-wrap:wrap;gap:.6rem 1.5rem;align-items:center;justify-content:space-between;padding:.9rem 1.4rem}
+header p{color:var(--ink2)}
+a.btn{display:inline-grid;align-content:center;text-decoration:none}
+nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:var(--wash);border-bottom:.4rem solid var(--board)}
+nav a{padding:.85rem .5rem .75rem;border-right:1px solid var(--rule);color:var(--ink);font-weight:700;font-size:1.12rem;text-align:center;text-decoration:none;white-space:nowrap}
+nav a:last-child{border-right:0}
+nav a:hover{background:#dde9e3}
+nav a[aria-current]{background:var(--board);color:var(--chalk)}
+section{padding-bottom:2.6rem}
+section ul,section ol{margin:0;padding:0;list-style:none}
+i{font-style:normal}
+
+/* 順序 */
+.lead{padding:1.5rem 1.4rem 1.1rem;display:grid;gap:.35rem}
+.lead h2{font-size:2rem}
+.lead p,.then{font-size:1.15rem}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;padding:0 1.4rem!important}
+.flow li{--tip:2rem;display:grid;gap:.5rem;align-content:start;padding:1.3rem calc(var(--tip) + .8rem) 1.4rem calc(var(--tip) + 1rem);background:var(--board);color:var(--chalk);clip-path:polygon(0 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,0 100%,var(--tip) 50%)}
+.flow li:first-child{padding-left:1.4rem;clip-path:polygon(0 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,0 100%)}
+.flow li:last-child{padding-right:1.4rem;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,var(--tip) 50%)}
+.flow h3{display:flex;gap:.7rem;align-items:center;font-size:1.5rem}
+.flow i{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--chalk);color:var(--board);font-size:1.5rem;line-height:2.6rem;text-align:center}
+.flow .what{font-size:1.25rem;font-weight:700;color:var(--yellow);line-height:1.4}
+.flow .where{color:#d5e5dd}
+.then{padding:1.1rem 1.4rem 0}
+details{margin:1.2rem 1.4rem 0;border:2px solid var(--rule);border-radius:.5rem}
+summary{padding:.8rem 1rem;font-weight:700;font-size:1.12rem;cursor:pointer;color:var(--blue2)}
+details .part{padding:.4rem 1rem 1.2rem}
+
+/* 每一步：左邊說明，右邊圖 */
+.band{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;align-items:baseline;padding:.9rem 1.4rem 1rem;background:var(--board);color:var(--chalk)}
+.band h2{font-size:1.9rem}
+.band p{font-size:1.2rem;color:#dbe8e1}
+.part{display:grid;grid-template-columns:minmax(19rem,27%) minmax(0,1fr);gap:1.6rem;align-items:start;padding:1.6rem 1.4rem 0}
+.part h3{margin-bottom:.9rem;font-size:1.4rem}
+.do{display:grid;gap:1.1rem}
+.do li{display:grid;grid-template-columns:2.6rem minmax(0,1fr);gap:.75rem}
+.do i{width:2.6rem;height:2.6rem;border-radius:50%;background:var(--mark);color:#fff;font-weight:700;font-size:1.45rem;line-height:2.6rem;text-align:center}
+.do b{display:block;padding-top:.35rem;font-size:1.15rem;line-height:1.45}
+.do p{margin-top:.25rem}
+.do table{margin:.5rem 0;border-collapse:collapse;width:100%}
+.do td{padding:.25rem .5rem;border:1px solid var(--rule);background:#fff}
+.tip{margin-top:1.1rem;padding:.75rem .95rem;border-radius:.45rem;background:var(--wash)}
+.plain{display:grid;gap:.8rem}
+.plain li{padding-left:.9rem;border-left:4px solid var(--rule)}
+details .plain{margin-top:.8rem}
+.shot{display:block;border:2px solid var(--rule);border-radius:.6rem;overflow:hidden;line-height:0}
+.shot img{width:100%;height:auto}
+.shot.small{max-width:53.6rem}
+.shot:hover{border-color:var(--blue)}
+
+/* 手機畫面 */
+.phones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6rem;padding:1.6rem 1.4rem 0}
+figure{margin:0;display:grid;gap:.8rem;align-content:start}
+.shot.phone{border:.5rem solid var(--ink);border-radius:1.5rem;justify-self:center;width:100%;max-width:25rem}
+figcaption b{display:block;font-size:1.2rem}
+
+.do .shot{margin-top:.6rem}
+/* 傳出去的訊息 */
+.bubble{display:grid;gap:1.1rem;align-self:start;justify-self:start;max-width:62rem;padding:1.2rem 1.5rem;border-radius:1.2rem;border-top-left-radius:.2rem;background:var(--wash);font-size:1.15rem}
+.bubble span{color:var(--blue2);overflow-wrap:anywhere}
+mark{background:var(--yellow);color:var(--ink);font-weight:700;padding:.15rem .5rem;border-radius:.3rem;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* 常見狀況 */
+.faq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6rem;padding:1.6rem 1.4rem 0}
+.faq div{border-top:4px solid var(--board);padding-top:.7rem}
+.faq h3{font-size:1.3rem;margin-bottom:.3rem}
+.end{padding:2rem 1.4rem 0;color:var(--ink2)}
+.end a{font-weight:700;color:var(--blue2)}
+
+@media(max-width:1000px){
+  nav{display:flex;overflow-x:auto}
+  nav a{flex:none;padding-inline:1rem}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .flow li,.flow li:first-child,.flow li:last-child{clip-path:none;padding:1.1rem 1.2rem 1.2rem;border-radius:.5rem}
+  .part{grid-template-columns:minmax(0,1fr);gap:1.1rem}
+  .phones{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faq{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  header,.lead,.band,.then{padding-inline:1rem}
+  .flow{padding-inline:1rem!important}
+  details{margin-inline:1rem}
+  .part,.phones,.faq,.end{padding-inline:1rem}
+  .lead h2{font-size:1.65rem}
+  .phones{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem}
+  .phones figure{flex:0 0 78%;scroll-snap-align:center}
+  .faq{grid-template-columns:minmax(0,1fr)}
+}
+@media print{
+  nav,header .btn{display:none}
+  .part,figure,.faq div{break-inside:avoid}
+  .band,.flow li,.do i,.flow i{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>IEP 會議排程小幫手　使用說明</h1><p>給排會議的特教老師看。照著 1 到 5 做，導師、家長和行政就能湊到都有空的時間。</p></div>
+  <a class="btn go" href="../plan/">打開排程工具</a>
+</header>
+<nav aria-label="說明的段落">
+  <a href="#order">先看順序</a><a href="#s1">1 學生名單</a><a href="#s2">2 老師時間</a><a href="#s3">3 家長時間</a><a href="#s4">4 排會議</a><a href="#s5">5 通知</a><a href="#due">填寫期限</a><a href="#faq">常見狀況</a>
+</nav>
+<main>
+
+<section id="order">
+  <div class="lead"><h2>先點自己的時間，再傳給老師，最後傳給家長</h2><p>順序會影響大家看到哪些時間，所以連結不要一次全部傳出去。</p></div>
+  <ol class="flow">
+    <li><h3><i>1</i>您自己</h3><p class="what">先點好每週的課表和私人行程</p><p>每場會議您都要到，只有您有空的時間，才會拿去問別人。</p><p class="where">在「2 老師時間」，左邊選「我」</p></li>
+    <li><h3><i>2</i>導師、行政、專輔</h3><p class="what">可以同時傳，誰先填都可以</p><p>他們只會看到您有空的時段，選自己可以的就好。</p><p class="where">在「2 老師時間」，左邊選「全部老師」</p></li>
+    <li><h3><i>3</i>家長</h3><p class="what">等老師都填好，最後才傳</p><p>家長只會看到老師也有空的時間。太早傳，家長可能選到老師沒空的時間，您就要再問一次。</p><p class="where">在「3 家長時間」，左邊選「全部家長」</p></li>
+  </ol>
+  <p class="then">老師和家長各有一個填寫期限，過了就不能再填。三組都填好，就到「4 排會議」按一個按鈕排完，再到「5 通知」告訴大家確定的時間。</p>
+  <details>
+    <summary>第一次使用，要先開通連結（做一次就好）</summary>
+    <div class="part"><div>
+      <p>工具右上角看得到「收新回覆」，就是已經開通了，這一段可以跳過。</p>
+      <ul class="plain">
+        <li>打開排程工具，按右上角的「開通連結」，照畫面上的 4 個步驟做。</li>
+        <li>請用您私人的 Google 帳號。學校帳號可能會擋住家長。</li>
+        <li>開通好會出現「管理連結」。請存在自己的地方，換電腦時會用到。它看得到所有人填的時間，不要傳給別人。</li>
+      </ul></div>
+      <a class="shot small" href="img/setup.webp" target="_blank" rel="noopener"><img src="img/setup.webp" width="857" height="703" alt="開通連結的視窗，裡面有 4 個步驟" loading="lazy"></a></div>
+  </details>
+</section>
+
+<section id="s1">
+  <div class="band"><h2>1 學生名單</h2><p>填這次會議的日期，再把學生和老師放進來。</p></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>1</i><div><b>填開會的日期、地點和時間長度</b><p>「訊息裡怎麼稱呼您」會寫在訊息開頭，家長才知道是誰傳的。</p></div></li>
+      <li><i>2</i><div><b>不開會的日子，點一下關掉</b><p>國定假日已經先關掉了。</p></div></li>
+      <li><i>3</i><div><b>按「一次貼上名單」</b><p>從試算表複製代號、班級、導師三欄，整塊貼上：</p>
+        <table><tr><td>10205</td><td>一年2班</td><td>王老師</td></tr><tr><td>10218</td><td>一年2班</td><td>王老師</td></tr><tr><td>30112</td><td>三年1班</td><td>林老師</td></tr></table>
+        <p>學生只寫代號，例如班級座號，不要寫姓名。</p></div></li>
+      <li><i>4</i><div><b>行政、專輔也要開會，按這個「新增」</b><p>例如輔導主任、專輔教師。導師會跟著名單一起加進來，不用再打。</p></div></li>
+    </ol></div>
+    <a class="shot" href="img/list.webp" target="_blank" rel="noopener"><img src="img/list.webp" width="1240" height="700" alt="學生名單頁：上面填日期和地點，下面是學生和老師的名單" loading="lazy"></a></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>5</i><div><b>行政、專輔要參加哪幾位學生的會議，就按那一列的「修改」</b><p>在「還有誰要參加」選「一定要到場」。交書面意見也可以的，選「沒空可改書面」。</p></div></li>
+    </ol></div>
+    <a class="shot small" href="img/meet.webp" target="_blank" rel="noopener"><img src="img/meet.webp" width="857" height="631" alt="修改學生的視窗，可以選輔導主任和專輔教師要不要到場" loading="lazy"></a></div>
+</section>
+
+<section id="s2">
+  <div class="band"><h2>2 老師時間</h2><p>先點您自己的課表和私人行程，再把連結傳給老師。</p></div>
+  <div class="part"><div>
+    <h3>先點每週固定的課</h3>
+    <ol class="do">
+      <li><i>1</i><div><b>左邊選「我」</b></div></li>
+      <li><i>2</i><div><b>有課的格子點一下，變成「有課」</b><p>按住滑鼠拖過去，可以一次改一整塊。沒有點的就是空堂，會拿去問老師和家長。</p></div></li>
+      <li><i>3</i><div><b>固定的課都點完，按「這段期間」</b></div></li>
+    </ol></div>
+    <a class="shot" href="img/me-week.webp" target="_blank" rel="noopener"><img src="img/me-week.webp" width="1240" height="720" alt="老師時間頁選了我，右邊是週一到週五的課表" loading="lazy"></a></div>
+  <div class="part"><div>
+    <h3>再點私人行程</h3>
+    <ol class="do">
+      <li><i>4</i><div><b>哪一天哪一節不行，點一下變成「不方便」</b><p>例如看診、研習、請假。</p></div></li>
+      <li><i>5</i><div><b>那一節有課，但是可以調開，點一下變成「已調開」</b></div></li>
+    </ol>
+    <p class="tip">老師和家長看不到您的課表，也看不到您為什麼不行，只會看到可以選的時間。</p></div>
+    <a class="shot" href="img/me-dates.webp" target="_blank" rel="noopener"><img src="img/me-dates.webp" width="1240" height="720" alt="這段期間的時間表，二月二十四日第三、四節標成不方便" loading="lazy"></a></div>
+  <div class="part"><div>
+    <h3>選期限，把連結傳給老師</h3>
+    <ol class="do">
+      <li><i>6</i><div><b>左邊選「全部老師」，先選老師要填到哪一天</b><p>選好日期才能複製訊息，期限會自動寫進訊息裡。</p></div></li>
+      <li><i>7</i><div><b>有老師群組的，按「複製給老師群組的訊息」，貼到群組</b><p>裡面有每位老師的名字，請他們點自己名字下面的連結。</p></div></li>
+    </ol></div>
+    <a class="shot" href="img/staff-send.webp" target="_blank" rel="noopener"><img src="img/staff-send.webp" width="1240" height="760" alt="全部老師的頁面，上面選期限，下面複製給老師群組的訊息" loading="lazy"></a></div>
+  <div class="part"><div>
+    <h3>一位一位傳，看誰還沒填</h3>
+    <ol class="do">
+      <li><i>8</i><div><b>同一頁往下，按那位老師後面的「複製訊息」，貼到他的 LINE</b><p>行政和專輔也在這張表裡，和導師一起傳就好。</p></div></li>
+    </ol>
+    <p class="tip">老師填好以後，按右上角的「收新回覆」，這裡就會變成「填好了」。隔天再複製，訊息會自動換成提醒。</p></div>
+    <a class="shot" href="img/staff-each.webp" target="_blank" rel="noopener"><img src="img/staff-each.webp" width="1240" height="640" alt="每位老師的狀態，填好了的寫選了幾個時段，還沒填的標成黃色" loading="lazy"></a></div>
+</section>
+
+<section id="s3">
+  <div class="band"><h2>3 家長時間</h2><p>「2 老師時間」下面寫著「都填好了」，再把連結傳給家長。</p></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>1</i><div><b>左邊選「全部家長」，先選家長要填到哪一天</b><p>要在老師的期限之後、第一天開會之前。</p></div></li>
+      <li><i>2</i><div><b>按每位家長後面的「複製訊息」，貼到那位家長的 LINE</b><p>每位家長的連結都不一樣，不要貼到群組。</p></div></li>
+    </ol>
+    <p class="tip">家長只會看到日期和時間，看不到學生代號，也看不到別人填的內容。</p>
+    <p class="tip">沒有用 LINE 的家長，可以打電話問，再按他那一列的「看時間」，直接點格子幫他填。</p></div>
+    <a class="shot" href="img/parents.webp" target="_blank" rel="noopener"><img src="img/parents.webp" width="1240" height="640" alt="全部家長的頁面，上面選期限，每位家長後面有複製訊息的按鈕" loading="lazy"></a></div>
+</section>
+
+<section id="s4">
+  <div class="band"><h2>4 排會議</h2><p>按一個按鈕，全部學生一起排，不會撞在一起。</p></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>1</i><div><b>按「開始自動排程」</b><p>一個時段只排一場。一天最多開幾場，可以先在下面改。</p></div></li>
+    </ol>
+    <p class="tip">黑板上的數字，是那一節有幾位學生可以排。</p></div>
+    <a class="shot" href="img/plan-start.webp" target="_blank" rel="noopener"><img src="img/plan-start.webp" width="1240" height="640" alt="排會議頁，左邊有開始自動排程的按鈕" loading="lazy"></a></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>2</i><div><b>排不進去的學生，左邊會寫原因，也會寫可以問誰、問哪一個時段</b><p>問好了，按卡片上的按鈕就會補排。</p></div></li>
+    </ol>
+    <p class="tip">想自己換時間，點那一場的名牌，再點新的格子，或直接拖過去。</p></div>
+    <a class="shot" href="img/plan-done.webp" target="_blank" rel="noopener"><img src="img/plan-done.webp" width="1240" height="720" alt="自動排好以後的時間表，左邊說明還有哪兩位學生要處理" loading="lazy"></a></div>
+</section>
+
+<section id="s5">
+  <div class="band"><h2>5 通知</h2><p>把確定的時間告訴大家。</p></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>1</i><div><b>按「全部固定」</b><p>之後再補排，也不會動到已經通知的場次。</p></div></li>
+      <li><i>2</i><div><b>按「在連結裡顯示確定的時間」</b><p>大家打開原本的連結，就會看到開會的日期、時間和地點：</p><a class="shot" href="img/phone-fixed.webp" target="_blank" rel="noopener"><img src="img/phone-fixed.webp" width="390" height="336" alt="打開原本的連結，寫著會議時間確定了，三月四日下午兩點二十分到三點" loading="lazy"></a></div></li>
+      <li><i>3</i><div><b>需要總表的話，複製後貼到試算表，或直接列印</b></div></li>
+    </ol></div>
+    <a class="shot" href="img/notify.webp" target="_blank" rel="noopener"><img src="img/notify.webp" width="1240" height="640" alt="通知頁，上面有全部固定和在連結裡顯示確定的時間兩個按鈕" loading="lazy"></a></div>
+  <div class="part"><div>
+    <ol class="do">
+      <li><i>4</i><div><b>同一頁往下，按「複製」，把通知貼給每位家長和老師</b><p>日期、時間、地點和一起開會的人都寫好了。</p></div></li>
+    </ol></div>
+    <a class="shot" href="img/notify-mail.webp" target="_blank" rel="noopener"><img src="img/notify-mail.webp" width="1240" height="600" alt="給每位家長的通知，每一則下面有複製按鈕" loading="lazy"></a></div>
+</section>
+
+<section id="due">
+  <div class="band"><h2>填寫期限</h2><p>過了那一天晚上 11:59，連結只能看，不能再填。</p></div>
+  <div class="part"><div>
+    <h3>大家會在三個地方看到期限</h3>
+    <ul class="plain">
+      <li>您傳給他的訊息最後一句</li>
+      <li>填寫頁的最上面，黃色那一塊</li>
+      <li>「送出」按鈕的旁邊</li>
+    </ul></div>
+    <div class="bubble"><p>家長您好，我是資源班老師。<br>想邀請您來參加孩子的「IEP 擬定會議」，大約 40 分鐘，地點在資源班教室。</p><p>請點下面的連結，選您可以來的時間，不用登入。選 3 個以上，比較容易排到：<br><span>https://andice0107.github.io/meeting-time/#…</span></p><p><mark>麻煩在 2/17（三）晚上 11:59 前填好，過了就不能再填，謝謝您！</mark></p></div></div>
+  <div class="phones">
+    <figure><a class="shot phone" href="img/phone-staff.webp" target="_blank" rel="noopener"><img src="img/phone-staff.webp" width="390" height="780" alt="老師的手機畫面，最上面用黃色寫著填寫期限" loading="lazy"></a><figcaption><b>老師打開連結</b>不用登入，也不用裝程式。點一下選起來，再按「送出」。</figcaption></figure>
+    <figure><a class="shot phone" href="img/phone-parent.webp" target="_blank" rel="noopener"><img src="img/phone-parent.webp" width="390" height="780" alt="家長的手機畫面，最上面用黃色寫著填寫期限" loading="lazy"></a><figcaption><b>家長打開連結</b>畫面比老師的更簡單，只有日期和時間。只是打開看看，不會送出任何東西。</figcaption></figure>
+    <figure><a class="shot phone" href="img/phone-thanks.webp" target="_blank" rel="noopener"><img src="img/phone-thanks.webp" width="390" height="780" alt="送出以後的畫面，寫著收到了謝謝您，下面有修改的按鈕" loading="lazy"></a><figcaption><b>送出以後</b>期限以前都可以回來修改，用同一個連結就好。</figcaption></figure>
+    <figure><a class="shot phone" href="img/phone-closed.webp" target="_blank" rel="noopener"><img src="img/phone-closed.webp" width="390" height="780" alt="過了期限的畫面，寫著填寫時間已經截止，只列出選過的時間" loading="lazy"></a><figcaption><b>過了期限</b>沒有「送出」可以按，只能看自己選過的時間。之後誤點也不會有資料傳進來。</figcaption></figure>
+  </div>
+  <div class="part"><div>
+    <h3>過了期限，您會看到誰沒填</h3>
+    <ul class="plain">
+      <li><b>只有一兩位沒填：</b>直接問他，再按他那一列的「看時間」，點格子幫他填。</li>
+      <li><b>還有好幾位沒填：</b>把日期往後改，原本的連結就能再填，不用重傳新的。</li>
+      <li><b>大家提早填完了：</b>期限旁邊有「現在就截止」，不用等到那一天。</li>
+      <li>老師和家長的期限是分開的，改一邊不會動到另一邊。</li>
+    </ul></div>
+    <a class="shot" href="img/staff-over.webp" target="_blank" rel="noopener"><img src="img/staff-over.webp" width="1240" height="640" alt="老師的填寫已經截止，可以把日期往後改，下面的表列出誰沒有填" loading="lazy"></a></div>
+</section>
+
+<section id="faq">
+  <div class="band"><h2>常見狀況</h2></div>
+  <div class="faq">
+    <div><h3>填完以後又有事</h3><p>期限以前，請他打開原本的連結修改。過了期限，就由您點格子改。已經排好的那一場會標成紅色，左邊會寫怎麼處理。</p></div>
+    <div><h3>連結打不開</h3><p>多半是網址沒有複製完整。再按一次「複製訊息」重新傳，同一個人的連結不會變。</p></div>
+    <div><h3>連結傳錯人</h3><p>請對方不要填。如果已經填了，到「3 家長時間」選那位學生，按「清掉這位家長的時間」，再傳給對的人。</p></div>
+    <div><h3>家長說都不行</h3><p>填寫頁有「這些時間我都不行」，會請家長寫下平常方便的時間。您會在「寫的話」那一欄看到。</p></div>
+    <div><h3>按錯了</h3><p>按右上角的「復原」，可以一步一步退回去。</p></div>
+    <div><h3>換一台電腦</h3><p>按「存檔與讀檔」，再按「複製管理連結」，到另一台電腦打開。這個連結看得到所有人的時間，不要傳給別人。</p></div>
+    <div><h3>資料放在哪裡</h3><p>在您自己的 Google 帳號裡。老師和家長不用登入，也只看得到自己那一份。</p></div>
+    <div><h3>想先練習</h3><p>按「存檔與讀檔」，再按「看示範資料」。裡面的人和時間都是編的，怎麼按都沒關係。練習完按「回到我的資料」。</p></div>
+    <div><h3>下學期再用</h3><p>按「存檔與讀檔」，再按「清空，重新開始」。之前傳出去的連結會失效，開通連結不用再做一次。</p></div>
+  </div>
+  <p class="end">圖裡的學生、老師和時間都是編的。圖太小的話，點一下可以放大。　<a href="../plan/">打開排程工具</a></p>
+</section>
+</main>
+<script>
+/* 捲到哪一段，上面就標哪一段 */
+const links = [...document.querySelectorAll('nav a')], parts = links.map(a => document.querySelector(a.hash));
+const mark = () => { const i = Math.max(0, parts.findLastIndex ? parts.findLastIndex(x => x.getBoundingClientRect().top < innerHeight * .4) : 0); links.forEach((a, j) => { if (j === i) { if (!a.hasAttribute('aria-current')) { a.setAttribute('aria-current', 'true'); a.parentNode.scrollTo({ left: a.offsetLeft - 60 }); } } else a.removeAttribute('aria-current'); }); };
+addEventListener('scroll', mark, { passive: true }); mark();
+</script>
+</body>
+</html>

@@ -41,7 +41,7 @@ button{cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
 .grow{flex:1 1 auto}
 /* 表單 */
-label.f{display:grid;gap:.25rem;font-weight:700}
+label.f{display:grid;gap:.25rem;align-content:start;font-weight:700}
 label.f>span{font-weight:400;color:var(--ink2)}
 input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{font-weight:400;width:100%;min-height:3rem;padding:.45rem .7rem;border:2px solid #8fa39a;border-radius:.4rem;background:#fff}
 textarea{line-height:1.55;resize:vertical}
@@ -51,6 +51,8 @@ textarea{line-height:1.55;resize:vertical}
 .fill .sample{background:var(--yellow);color:var(--ink);font-weight:700;padding:.5rem 1.2rem}
 .fill .intro{background:var(--paper);color:var(--ink);padding:1.1rem 1.2rem 1.2rem;display:grid;gap:.5rem}
 .fill .intro.only{flex:1;align-content:center;gap:1rem;padding-block:3rem}
+.fill .till{justify-self:start;display:flex;flex-wrap:wrap;gap:0 .8rem;margin-top:.2rem;padding:.35rem .8rem;border-radius:.35rem;background:var(--yellow)}
+.fill .bar .end{font-size:1rem;color:var(--ink2);word-break:keep-all;text-wrap:balance}
 .fill .slots{flex:1;padding:1.1rem 1.2rem 1.8rem;display:grid;gap:1.3rem;align-content:start}
 .fill .tell{background:var(--sky);color:#0c2f5e;font-weight:700;border-radius:.45rem;padding:.6rem .9rem}
 .btn.chalk{background:none;border-color:var(--chalk);color:var(--chalk)}
@@ -156,6 +158,7 @@ const FILL = (() => {
     const word = () => staff() ? '時段' : '時間';
     const time = p => (page.ps.find(x => x[0] === p) || ['', '', ''])[2];
     const nameOf = p => (page.ps.find(x => x[0] === p) || ['', ''])[1];
+    const till = () => `${md(page.by)}晚上 11:59`, late = () => !!page.end && Date.now() > page.end;      // 填寫期限；示範資料的 end 是 0，不會截止
 
     async function open() {
       view = 'load'; draw();
@@ -177,13 +180,13 @@ const FILL = (() => {
       picks = new Set(y.filter(k => slots.some(s => s.k === k)));
       note = reply ? reply.note : ''; none = !!reply && !y.length; dirty = false;
       fresh = new Set(reply ? slots.filter(s => !known.has(s.k)).map(s => s.k) : []);
-      view = page.fix ? 'fixed' : reply && !fresh.size ? 'thanks' : 'form';
+      view = page.fix ? 'fixed' : late() ? 'closed' : reply && !fresh.size ? 'thanks' : 'form';
       tell = '';
     }
 
     /* ---------- 畫面 ---------- */
     function draw() {
-      el.innerHTML = `<div class="fill">${banner ? `<p class="sample">${esc(banner)}</p>` : ''}${({ load, offline, gone, form, thanks, fixed })[view]()}</div>`;
+      el.innerHTML = `<div class="fill">${banner ? `<p class="sample">${esc(banner)}</p>` : ''}${({ load, offline, gone, form, thanks, closed, fixed })[view]()}</div>`;
       if (view === 'form') count();
       const h = $('h1'); if (h && view !== 'load') { h.tabIndex = -1; h.focus({ preventScroll: true }); }
       (el.closest('dialog') || window).scrollTo(0, 0);
@@ -196,7 +199,7 @@ const FILL = (() => {
     const place = () => page.place ? `，在${esc(page.place)}` : '';
     function intro() {
       const n = page.list ? page.list.length : 1;
-      const by = page.by ? `<p><b>請在 ${md(page.by)}前填好。</b></p>` : '';
+      const by = page.by ? `<p class="till"><b>填寫期限：${till()}</b><span>過了就不能再填。</span></p>` : '';
       return staff()
         ? `<h1>${esc(page.who)}，請選您可以開會的時段</h1><p>${esc(page.title)}，您有 ${n} 場：${page.list.map(esc).join('、')}。每場大約 ${esc(page.min)} 分鐘${place()}。</p><p>點一下選起來，再點一下取消。${slots.length > n * 2 ? `選 ${n * 2} 個以上，比較容易排到。` : '選越多，越容易排到。'}</p>${by}`
         : `<h1>家長您好，請選您可以來開會的時間</h1><p>${esc(page.cls)}孩子的「${esc(page.what)}」，大約 ${esc(page.min)} 分鐘${place()}。</p><p>點一下選起來，再點一下取消。${slots.length > 3 ? '選 3 個以上，比較容易排到。' : '選越多，越容易排到。'}</p>${by}`;
@@ -213,7 +216,7 @@ const FILL = (() => {
         <div class="more"><button type="button" class="btn chalk" data-f="none" aria-pressed="${none}">這些${word()}我都不行</button>
         <label class="f"><span id="ask">${esc(askText())}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
         <p>您填的內容只有${esc(page.from)}看得到。</p></div></div>
-        <div class="bar"><p id="count" role="status"></p><button type="button" class="btn go" data-f="send">送出</button></div>`;
+        <div class="bar"><div><p id="count" role="status"></p>${page.by ? `<p class="end">${till()} 截止</p>` : ''}</div><button type="button" class="btn go" data-f="send">送出</button></div>`;
     }
     const askText = () => none ? `請寫下您平常方便的時間，${page.from}再和大家協調` : `有什麼要先告訴${page.from}的嗎？（可以不填）`;
 
@@ -225,7 +228,15 @@ const FILL = (() => {
       const y = list(reply.y);
       return `<div class="intro"><h1>收到了，謝謝您！</h1><p>${y.length ? `您選了 ${y.length} 個${word()}。排好以後，${esc(page.from)}會再通知您。` : `${esc(page.from)}會再和您聯絡，一起找時間。`}</p></div>
         <div class="slots">${y.length ? chosen(y) : ''}${reply.note ? `<p class="said">您寫的話：${esc(reply.note)}</p>` : ''}
-        <p>想修改的話，按下面的按鈕，或之後再打開同一個連結。</p><p><button type="button" class="btn chalk" data-f="edit">修改我選的${word()}</button></p></div>`;
+        <p>${page.by ? `想修改的話，${till()} 以前都可以按下面的按鈕，或再打開同一個連結。` : '想修改的話，按下面的按鈕，或之後再打開同一個連結。'}</p><p><button type="button" class="btn chalk" data-f="edit">修改我選的${word()}</button></p></div>`;
+    }
+    /* 過了期限：只能看，不能再填 */
+    function closed() {
+      const y = list(reply && reply.y), lost = dirty ? slots.filter(s => picks.has(s.k)).map(s => s.k) : [];
+      if (!reply && lost.length) return `<div class="intro"><h1>填寫時間已經截止</h1><p>這次收到 ${md(page.by)}為止，剛才選的沒有送出去。</p><p>請把下面這幾個${word()}直接告訴${esc(page.from)}。</p></div><div class="slots">${chosen(lost)}</div>`;
+      if (!reply) return plain('填寫時間已經截止', `<p>這次收到 ${md(page.by)}為止，現在不能再填了。</p><p>您還沒有填，請直接告訴${esc(page.from)}您可以的${word()}。</p>`);
+      return `<div class="intro"><h1>填寫時間已經截止</h1><p>您之前填的已經收到了，排好以後，${esc(page.from)}會再通知您。</p><p>${dirty ? '剛才改的沒有送出去，' : ''}要改${word()}的話，請直接告訴${esc(page.from)}。</p></div>
+        <div class="slots">${y.length ? `<h2>您選的${word()}</h2>${chosen(y)}` : ''}${reply.note ? `<p class="said">您寫的話：${esc(reply.note)}</p>` : ''}</div>`;
     }
     const fixed = () => `<div class="intro"><h1>會議時間確定了</h1><p>臨時不能來的話，請直接告訴${esc(page.from)}。</p></div>
       <div class="slots">${page.fix.map(x => `<div class="done"><p class="when">${md(x.d)}<br>${esc(x.s)}–${esc(later(x.s, page.min))}</p><p>${esc(x.t)}${page.place ? `<br>地點：${esc(page.place)}` : ''}${x.w ? `<br>一起開會的有：${esc(x.w)}` : ''}</p></div>`).join('')}</div>`;
@@ -242,6 +253,7 @@ const FILL = (() => {
 
     async function send() {
       if (busy) return;
+      if (late()) { view = 'closed'; return draw(); }      // 開著沒關，過了期限才按送出
       note = $('textarea').value.trim();
       if (!picks.size && !none && !note) { tell = `還沒有選${word()}。都不行的話，請按「這些${word()}我都不行」。`; count(); return $('[data-f=none]').scrollIntoView({ block: 'center' }); }
       if (!picks.size && !note) { none = true; tell = '請寫一下您平常什麼時間方便，例如：每週三下午 4 點以後。'; count(); return $('textarea').focus(); }
@@ -260,7 +272,7 @@ const FILL = (() => {
       clear() { picks.clear(); },
       same() { const w = slots[0].w, base = new Set(slots.filter(s => s.w === w && picks.has(s.k)).map(s => `${s.c}|${s.id}`)), asked = new Set(slots.filter(s => s.w === w).map(s => `${s.c}|${s.id}`)); for (const s of slots) if (s.w !== w && asked.has(`${s.c}|${s.id}`)) { if (base.has(`${s.c}|${s.id}`)) picks.add(s.k); else picks.delete(s.k); } if (picks.size) none = false; },
       none() { none = !none; if (none) picks.clear(); },
-      edit() { none = !picks.size; view = 'form'; draw(); }
+      edit() { none = !picks.size; view = late() ? 'closed' : 'form'; draw(); }
     };
     el.addEventListener('click', e => {
       const s = e.target.closest('.slot'), b = e.target.closest('button[data-f]');

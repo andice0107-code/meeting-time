@@ -39,7 +39,7 @@ button{cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
 .grow{flex:1 1 auto}
 /* 表單 */
-label.f{display:grid;gap:.25rem;font-weight:700}
+label.f{display:grid;gap:.25rem;align-content:start;font-weight:700}
 label.f>span{font-weight:400;color:var(--ink2)}
 input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{font-weight:400;width:100%;min-height:3rem;padding:.45rem .7rem;border:2px solid #8fa39a;border-radius:.4rem;background:#fff}
 textarea{line-height:1.55;resize:vertical}
@@ -193,6 +193,9 @@ a.btn{display:inline-grid;align-content:center;text-decoration:none}
 .over td{white-space:nowrap}
 .over td.say{white-space:normal;overflow-wrap:anywhere}
 .over .wide{width:40%}
+.due .row{gap:.5rem .8rem}
+.due input[type=date]{width:auto;flex:none}
+.due .row>p{flex:1 1 16rem}
 .seg.light{border-color:var(--rule);justify-self:start}
 .seg.light button{color:var(--ink)}
 .seg.light button[aria-pressed=true]{background:var(--board);color:var(--chalk)}
@@ -291,6 +294,8 @@ dialog .row.end{justify-content:flex-end;position:sticky;bottom:-1.5rem;margin:0
 .fill .sample{background:var(--yellow);color:var(--ink);font-weight:700;padding:.5rem 1.2rem}
 .fill .intro{background:var(--paper);color:var(--ink);padding:1.1rem 1.2rem 1.2rem;display:grid;gap:.5rem}
 .fill .intro.only{flex:1;align-content:center;gap:1rem;padding-block:3rem}
+.fill .till{justify-self:start;display:flex;flex-wrap:wrap;gap:0 .8rem;margin-top:.2rem;padding:.35rem .8rem;border-radius:.35rem;background:var(--yellow)}
+.fill .bar .end{font-size:1rem;color:var(--ink2);word-break:keep-all;text-wrap:balance}
 .fill .slots{flex:1;padding:1.1rem 1.2rem 1.8rem;display:grid;gap:1.3rem;align-content:start}
 .fill .tell{background:var(--sky);color:#0c2f5e;font-weight:700;border-radius:.45rem;padding:.6rem .9rem}
 .btn.chalk{background:none;border-color:var(--chalk);color:var(--chalk)}
@@ -796,7 +801,7 @@ function DEMO() {
   meets[14].note = '早上要請假，勉強可以。';
   return {
     v: 1, demo: true, title: '期初 IEP 會議', from: '2027-02-22', to: '2027-03-05', skip: {},
-    place: '資源班教室', minutes: 40, maxDay: 3, group: true, myTitle: '資源班老師', replyBy: '2027-02-17',
+    place: '資源班教室', minutes: 40, maxDay: 3, group: true, myTitle: '資源班老師', staffBy: '2027-02-12', parentBy: '2027-02-17', staffShut: 0, parentShut: 0,
     periods: PERIODS.map(p => ({ ...p })), people, meets, plan: {}, ran: false
   };
 }
@@ -961,6 +966,7 @@ const FILL = (() => {
     const word = () => staff() ? '時段' : '時間';
     const time = p => (page.ps.find(x => x[0] === p) || ['', '', ''])[2];
     const nameOf = p => (page.ps.find(x => x[0] === p) || ['', ''])[1];
+    const till = () => `${md(page.by)}晚上 11:59`, late = () => !!page.end && Date.now() > page.end;      // 填寫期限；示範資料的 end 是 0，不會截止
 
     async function open() {
       view = 'load'; draw();
@@ -982,13 +988,13 @@ const FILL = (() => {
       picks = new Set(y.filter(k => slots.some(s => s.k === k)));
       note = reply ? reply.note : ''; none = !!reply && !y.length; dirty = false;
       fresh = new Set(reply ? slots.filter(s => !known.has(s.k)).map(s => s.k) : []);
-      view = page.fix ? 'fixed' : reply && !fresh.size ? 'thanks' : 'form';
+      view = page.fix ? 'fixed' : late() ? 'closed' : reply && !fresh.size ? 'thanks' : 'form';
       tell = '';
     }
 
     /* ---------- 畫面 ---------- */
     function draw() {
-      el.innerHTML = `<div class="fill">${banner ? `<p class="sample">${esc(banner)}</p>` : ''}${({ load, offline, gone, form, thanks, fixed })[view]()}</div>`;
+      el.innerHTML = `<div class="fill">${banner ? `<p class="sample">${esc(banner)}</p>` : ''}${({ load, offline, gone, form, thanks, closed, fixed })[view]()}</div>`;
       if (view === 'form') count();
       const h = $('h1'); if (h && view !== 'load') { h.tabIndex = -1; h.focus({ preventScroll: true }); }
       (el.closest('dialog') || window).scrollTo(0, 0);
@@ -1001,7 +1007,7 @@ const FILL = (() => {
     const place = () => page.place ? `，在${esc(page.place)}` : '';
     function intro() {
       const n = page.list ? page.list.length : 1;
-      const by = page.by ? `<p><b>請在 ${md(page.by)}前填好。</b></p>` : '';
+      const by = page.by ? `<p class="till"><b>填寫期限：${till()}</b><span>過了就不能再填。</span></p>` : '';
       return staff()
         ? `<h1>${esc(page.who)}，請選您可以開會的時段</h1><p>${esc(page.title)}，您有 ${n} 場：${page.list.map(esc).join('、')}。每場大約 ${esc(page.min)} 分鐘${place()}。</p><p>點一下選起來，再點一下取消。${slots.length > n * 2 ? `選 ${n * 2} 個以上，比較容易排到。` : '選越多，越容易排到。'}</p>${by}`
         : `<h1>家長您好，請選您可以來開會的時間</h1><p>${esc(page.cls)}孩子的「${esc(page.what)}」，大約 ${esc(page.min)} 分鐘${place()}。</p><p>點一下選起來，再點一下取消。${slots.length > 3 ? '選 3 個以上，比較容易排到。' : '選越多，越容易排到。'}</p>${by}`;
@@ -1018,7 +1024,7 @@ const FILL = (() => {
         <div class="more"><button type="button" class="btn chalk" data-f="none" aria-pressed="${none}">這些${word()}我都不行</button>
         <label class="f"><span id="ask">${esc(askText())}</span><textarea rows="3" maxlength="500" data-f="note">${esc(note)}</textarea></label>
         <p>您填的內容只有${esc(page.from)}看得到。</p></div></div>
-        <div class="bar"><p id="count" role="status"></p><button type="button" class="btn go" data-f="send">送出</button></div>`;
+        <div class="bar"><div><p id="count" role="status"></p>${page.by ? `<p class="end">${till()} 截止</p>` : ''}</div><button type="button" class="btn go" data-f="send">送出</button></div>`;
     }
     const askText = () => none ? `請寫下您平常方便的時間，${page.from}再和大家協調` : `有什麼要先告訴${page.from}的嗎？（可以不填）`;
 
@@ -1030,7 +1036,15 @@ const FILL = (() => {
       const y = list(reply.y);
       return `<div class="intro"><h1>收到了，謝謝您！</h1><p>${y.length ? `您選了 ${y.length} 個${word()}。排好以後，${esc(page.from)}會再通知您。` : `${esc(page.from)}會再和您聯絡，一起找時間。`}</p></div>
         <div class="slots">${y.length ? chosen(y) : ''}${reply.note ? `<p class="said">您寫的話：${esc(reply.note)}</p>` : ''}
-        <p>想修改的話，按下面的按鈕，或之後再打開同一個連結。</p><p><button type="button" class="btn chalk" data-f="edit">修改我選的${word()}</button></p></div>`;
+        <p>${page.by ? `想修改的話，${till()} 以前都可以按下面的按鈕，或再打開同一個連結。` : '想修改的話，按下面的按鈕，或之後再打開同一個連結。'}</p><p><button type="button" class="btn chalk" data-f="edit">修改我選的${word()}</button></p></div>`;
+    }
+    /* 過了期限：只能看，不能再填 */
+    function closed() {
+      const y = list(reply && reply.y), lost = dirty ? slots.filter(s => picks.has(s.k)).map(s => s.k) : [];
+      if (!reply && lost.length) return `<div class="intro"><h1>填寫時間已經截止</h1><p>這次收到 ${md(page.by)}為止，剛才選的沒有送出去。</p><p>請把下面這幾個${word()}直接告訴${esc(page.from)}。</p></div><div class="slots">${chosen(lost)}</div>`;
+      if (!reply) return plain('填寫時間已經截止', `<p>這次收到 ${md(page.by)}為止，現在不能再填了。</p><p>您還沒有填，請直接告訴${esc(page.from)}您可以的${word()}。</p>`);
+      return `<div class="intro"><h1>填寫時間已經截止</h1><p>您之前填的已經收到了，排好以後，${esc(page.from)}會再通知您。</p><p>${dirty ? '剛才改的沒有送出去，' : ''}要改${word()}的話，請直接告訴${esc(page.from)}。</p></div>
+        <div class="slots">${y.length ? `<h2>您選的${word()}</h2>${chosen(y)}` : ''}${reply.note ? `<p class="said">您寫的話：${esc(reply.note)}</p>` : ''}</div>`;
     }
     const fixed = () => `<div class="intro"><h1>會議時間確定了</h1><p>臨時不能來的話，請直接告訴${esc(page.from)}。</p></div>
       <div class="slots">${page.fix.map(x => `<div class="done"><p class="when">${md(x.d)}<br>${esc(x.s)}–${esc(later(x.s, page.min))}</p><p>${esc(x.t)}${page.place ? `<br>地點：${esc(page.place)}` : ''}${x.w ? `<br>一起開會的有：${esc(x.w)}` : ''}</p></div>`).join('')}</div>`;
@@ -1047,6 +1061,7 @@ const FILL = (() => {
 
     async function send() {
       if (busy) return;
+      if (late()) { view = 'closed'; return draw(); }      // 開著沒關，過了期限才按送出
       note = $('textarea').value.trim();
       if (!picks.size && !none && !note) { tell = `還沒有選${word()}。都不行的話，請按「這些${word()}我都不行」。`; count(); return $('[data-f=none]').scrollIntoView({ block: 'center' }); }
       if (!picks.size && !note) { none = true; tell = '請寫一下您平常什麼時間方便，例如：每週三下午 4 點以後。'; count(); return $('textarea').focus(); }
@@ -1065,7 +1080,7 @@ const FILL = (() => {
       clear() { picks.clear(); },
       same() { const w = slots[0].w, base = new Set(slots.filter(s => s.w === w && picks.has(s.k)).map(s => `${s.c}|${s.id}`)), asked = new Set(slots.filter(s => s.w === w).map(s => `${s.c}|${s.id}`)); for (const s of slots) if (s.w !== w && asked.has(`${s.c}|${s.id}`)) { if (base.has(`${s.c}|${s.id}`)) picks.add(s.k); else picks.delete(s.k); } if (picks.size) none = false; },
       none() { none = !none; if (none) picks.clear(); },
-      edit() { none = !picks.size; view = 'form'; draw(); }
+      edit() { none = !picks.size; view = late() ? 'closed' : 'form'; draw(); }
     };
     el.addEventListener('click', e => {
       const s = e.target.closest('.slot'), b = e.target.closest('button[data-f]');
@@ -1169,12 +1184,25 @@ const FILL = (() => {
   const box = () => trial() ? demoBox : net;
   const ask1 = q => trial() ? demoBox.call(q) : BOX.call(net.id)(q);
   const others = () => [...S.people.filter(p => p.id !== 'me' && meetsOf(p.id).length), ...S.meets];
-  const ensure = () => { for (const x of [...S.people, ...S.meets]) if (x.id !== 'me' && !x.link) x.link = BOX.code(12); };
+  const ensure = () => {
+    if (S.staffBy === undefined) { const by = S.meets.length && S.replyBy || ''; delete S.replyBy; Object.assign(S, { staffBy: by, parentBy: by, staffShut: 0, parentShut: 0 }); }      // 以前存的資料，老師和家長共用一個日期
+    for (const x of [...S.people, ...S.meets]) if (x.id !== 'me' && !x.link) x.link = BOX.code(12);
+  };
   const who = x => x.role ? x.name : `${x.code} 家長`;
   const gapped = name => `${/^\w/.test(name) ? ' ' : ''}${name}`;                        // 英文、數字前面空一格
   const listOf = map => Object.keys(map || {}).sort().reduce((out, d) => out.concat(map[d].split(' ').map(p => `${d}|${p}`)), []);
   const pack = keys => keys.reduce((out, k) => { const [d, p] = k.split('|'); out[d] = out[d] ? `${out[d]} ${p}` : p; return out; }, {});
   const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+
+  /* 填寫期限：老師和家長各一個，填到那天晚上 11:59。按「現在就截止」會記下當時的時間，提早關掉。
+     過了期限，填寫頁不讓人送出；萬一還是送進收件箱，這裡也不會放進名單 */
+  const DUE = { s: { id: 's', by: 'staffBy', shut: 'staffShut', name: '老師' }, p: { id: 'p', by: 'parentBy', shut: 'parentShut', name: '家長' } };
+  const due = x => DUE[x.role ? 's' : 'p'];
+  const lastDay = g => S[g.shut] ? E.toKey(new Date(S[g.shut])) : S[g.by];
+  const endOf = g => { if (S.demo || !S[g.by]) return 0; if (S[g.shut]) return S[g.shut]; const d = E.toDate(S[g.by]); d.setHours(23, 59, 59, 999); return +d; };      // 示範資料的日期是固定的，不會截止
+  const closed = g => endOf(g) > 0 && Date.now() > endOf(g);
+  const tardy = x => { const r = said[x.link], end = endOf(due(x)); return !!r && end > 0 && r.at > end + 6e5 && !(x.reply && x.reply.at >= r.at); };      // 多等十分鐘，留給最後一刻才按送出的人
+  const till = (g, bye) => S[g.by] ? `麻煩在 ${md(S[g.by])}晚上 11:59 前填好，過了就不能再填，${bye}` : bye;
 
   /* 可以給這個人選的時段：老師們都有空，而且沒有被已經固定的場次用掉 */
   function offer(x) {
@@ -1190,7 +1218,7 @@ const FILL = (() => {
   /* 這個人打開連結會看到的內容。只放代號、時段和地點 */
   function pageOf(x) {
     const ms = x.role ? meetsOf(x.id) : [x], at = m => S.plan[m.id] && A.byKey.get(S.plan[m.id].k);
-    const page = { k: x.role ? 's' : 'p', who: who(x), from: S.myTitle, title: S.title, min: S.minutes, place: S.place, by: S.replyBy, ps: S.periods.filter(p => p.use).map(p => [p.id, p.name, p.s]), on: pack(offer(x)) };
+    const page = { k: x.role ? 's' : 'p', who: who(x), from: S.myTitle, title: S.title, min: S.minutes, place: S.place, by: lastDay(due(x)), end: endOf(due(x)), ps: S.periods.filter(p => p.use).map(p => [p.id, p.name, p.s]), on: pack(offer(x)) };
     if (x.role) page.list = ms.map(m => m.code); else { page.what = x.kind; page.cls = x.cls; }
     if (S.show && ms.every(at)) page.fix = ms.map(m => ({ m, s: at(m) })).sort((a, b) => a.s.di - b.s.di || a.s.pi - b.s.pi).map(({ m, s }) => ({
       d: s.day, s: per(s.k).s, t: `${x.role ? `${m.code} ` : ''}${m.kind}${m.opt.includes(x.id) && missing(m).includes(x.id) ? '（您這節沒空，請改交書面意見）' : ''}`,
@@ -1233,7 +1261,9 @@ const FILL = (() => {
     if (q.plan) { b.hash = hash(plan); b.pages = Object.fromEntries([...x.now].map(([t, text]) => [t, hash(text)])); }
     keepNet();
     if (JSON.stringify(S) !== plan) again = true;
+    const tooLate = () => others().filter(tardy).map(y => y.id).join(), was = tooLate();
     lastSay = clockNow(); said = r.replies; take(true);
+    if (tooLate() !== was) render();                              // 有人截止以後才送出：沒有放進來，但要標出來
   }
   const keepNet = () => { if (net) disk.set(NET, net); };
   const clockNow = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -1242,8 +1272,9 @@ const FILL = (() => {
   function newer(r, dirty) {
     const use = () => {
       let x; try { x = JSON.parse(r.plan); } catch { x = null; } if (!looksRight(x)) return;
+      const old = x.staffBy === undefined;
       S = x; U = { ...U, pick: '' }; undo = []; net.rev = r.rev; net.hash = hash(r.plan); net.wait = false; ensure();
-      A = E.analyse(S); net.pages = Object.fromEntries([...pagesNow()].map(([t, text]) => [t, hash(text)]));      // 那台存的時候，每個人的內容也一起送過了
+      A = E.analyse(S); net.pages = old ? {} : Object.fromEntries([...pagesNow()].map(([t, text]) => [t, hash(text)]));      // 那台存的時候，每個人的內容也一起送過了
       keepNet(); disk.set(KEY, { S, U }); disk.set(MINE, null);
       said = r.replies; lastSay = clockNow(); render(); take(false); soon();
     };
@@ -1259,7 +1290,7 @@ const FILL = (() => {
     if (!linked()) return;
     const b = box(), clean = hash(JSON.stringify(S)) === b.hash, got = [];
     for (const x of others()) {
-      const r = said[x.link]; if (!r || (x.reply && x.reply.at >= r.at)) continue;
+      const r = said[x.link]; if (!r || (x.reply && x.reply.at >= r.at) || tardy(x)) continue;
       const mark = y => new Map([...listOf(y && y.y).map(k => [k, 'y']), ...listOf(y && y.n).map(k => [k, 'n'])]), was = mark(x.reply);
       for (const [k, v] of mark(r)) {
         if (was.get(k) === v) continue;
@@ -1318,15 +1349,15 @@ const FILL = (() => {
   }
 
   const head = () => `<div><h1>IEP 會議排程小幫手</h1><p>${S.demo ? '目前是示範資料，學生、老師和時間都是編的' : `${esc(S.title)}　${md(S.from)}到 ${md(S.to)}`}</p></div>
-    <div class="row"><span class="row" id="net">${netBar()}</span>${S.demo ? btn('換成自己的資料', 'blank') : ''}<button type="button" class="btn quiet" data-do="undo" ${undo.length ? '' : 'disabled'}>復原</button>${btn('存檔與讀檔', 'files', {}, 'quiet')}</div>`;
+    <div class="row"><span class="row" id="net">${netBar()}</span>${S.demo ? btn('換成自己的資料', 'blank') : ''}<a class="btn quiet" href="${SITE}guide/" target="_blank" rel="noopener">使用說明</a><button type="button" class="btn quiet" data-do="undo" ${undo.length ? '' : 'disabled'}>復原</button>${btn('存檔與讀檔', 'files', {}, 'quiet')}</div>`;
 
   function navs() {
     const wait = S.people.filter(p => p.id !== 'me' && !p.done).length, rep = S.meets.filter(m => m.replied || m.away).length;
     const ok = placed().length, left = S.meets.length - ok, bad = D.bad.size;
     const items = [
       ['list', '1 學生名單', `${S.meets.length} 位學生`],
-      ['staff', '2 老師時間', S.people.length < 2 ? '還沒有老師' : wait ? `${wait} 位還沒${linked() ? '填' : '確認'}` : linked() ? '都填好了' : '都確認了'],
-      ['parents', '3 家長時間', S.meets.length ? `${rep} 位${linked() ? '填好' : '已回覆'}${S.meets.length - rep ? `，${S.meets.length - rep} 位還沒` : ''}` : '還沒有學生'],
+      ['staff', '2 老師時間', S.meets.length && meBlank() ? '先點您自己的課表' : S.people.length < 2 ? '還沒有老師' : wait ? `${wait} 位還沒${linked() ? '填' : '確認'}` : linked() ? '都填好了' : '都確認了'],
+      ['parents', '3 家長時間', S.meets.length && linked() && wait && !S.meets.some(m => m.told || m.replied) ? '等老師都填好再傳' : S.meets.length ? `${rep} 位${linked() ? '填好' : '已回覆'}${S.meets.length - rep ? `，${S.meets.length - rep} 位還沒` : ''}` : '還沒有學生'],
       ['plan', '4 排會議', !S.ran ? '還沒排' : `${ok} 場排好${left + bad ? `，${left + bad} 場待處理` : ''}`],
       ['notify', '5 通知', ok ? `可以通知 ${ok} 場` : '排好後才有']
     ];
@@ -1422,7 +1453,7 @@ const FILL = (() => {
     const m = M(c.id), codes = c.group.map(id => M(id).code), li = [];
     const fix = (t, i, text, label) => li.push(`<li><span>${text}</span>${btn(label, 'fix', { c: ci, t, i }, li.length ? '' : 'go')}</li>`);
     let why = '';
-    if (c.why === 'wait') return `<div class="card y"><h3>${esc(m.code)}　${esc(m.cls)}　${esc(nm(m.teacher))}</h3><p>${linked() ? '家長還沒填時間。' : m.sent ? '家長還沒回覆。' : '還沒收到這位家長的時間。'}</p><div class="row">${trial() ? btn('用家長的畫面試填', 'see', { x: c.id }, 'go') : ''}${btn(linked() ? '看這位家長' : '填家長的時間', 'goto', { m: c.id }, trial() ? 'quiet' : 'go')}</div></div>`;
+    if (c.why === 'wait') return `<div class="card y"><h3>${esc(m.code)}　${esc(m.cls)}　${esc(nm(m.teacher))}</h3><p>${linked() ? (m.told && closed(DUE.p) ? '家長到截止都沒有填。' : '家長還沒填時間。') : m.sent ? '家長還沒回覆。' : '還沒收到這位家長的時間。'}</p><div class="row">${trial() ? btn('用家長的畫面試填', 'see', { x: c.id }, 'go') : ''}${btn(linked() ? '看這位家長' : '填家長的時間', 'goto', { m: c.id }, trial() ? 'quiet' : 'go')}</div></div>`;
     if (c.why === 'fits') return `<div class="card y"><h3>${esc(m.code)}　${esc(m.cls)}　${esc(nm(m.teacher))}</h3><p>有時段可以排，還沒放進去。</p>${btn('排進去', 'fill', {}, 'go')}</div>`;
     if (c.why === 'nostaff') {
       why = '要到場的老師在這段期間沒有共同空堂。';
@@ -1497,7 +1528,7 @@ const FILL = (() => {
   const known = p => p.sent ? p.sent.known : Object.keys(p.week).length > 0;      // 有沒有點過這位老師的課表
   function staffMsg(p) {
     const ms = meetsOf(p.id), k1 = known(p);
-    return `${p.name}您好，我是${S.myTitle}。\n這次有 ${ms.length} 場會議想請您參加：${ms.map(m => m.code).join('、')}，每場大約 ${S.minutes} 分鐘。\n\n${k1 ? '下面是我們都有空的時段，請回覆「不方便」的號碼：' : '下面是我有空的時段，請回覆您「可以」的號碼，麻煩盡量多選幾個：'}\n\n${slotLines(keysOf(p), k => per(k).name)}\n\n都可以的話，回「都可以」就好。${S.replyBy ? `\n麻煩在 ${md(S.replyBy)}前回覆，謝謝您！` : '\n謝謝您！'}`;
+    return `${p.name}您好，我是${S.myTitle}。\n這次有 ${ms.length} 場會議想請您參加：${ms.map(m => m.code).join('、')}，每場大約 ${S.minutes} 分鐘。\n\n${k1 ? '下面是我們都有空的時段，請回覆「不方便」的號碼：' : '下面是我有空的時段，請回覆您「可以」的號碼，麻煩盡量多選幾個：'}\n\n${slotLines(keysOf(p), k => per(k).name)}\n\n都可以的話，回「都可以」就好。${S.staffBy ? `\n麻煩在 ${md(S.staffBy)}前回覆，謝謝您！` : '\n謝謝您！'}`;
   }
 
   function viewStaff() {
@@ -1508,10 +1539,13 @@ const FILL = (() => {
       return `<button type="button" class="pick" data-do="person" data-p="${x.id}" data-f="p-${x.id}" ${!all && x.id === p.id ? 'aria-current="true"' : ''}><b>${esc(x.name)}</b><small>${esc(x.role)}${x.id === 'me' ? '' : `，${meetsOf(x.id).length} 場`}</small>${st}</button>`;
     }).join('');
     if (all) return `<div class="split three"><div class="list">${list}</div>${overStaff()}</div>`;
-    const askBox = me ? `<h2>先點出您自己的課表</h2><p>有課的格子點一下變成「有課」，再點一下變回「空堂」。按住滑鼠拖曳，可以一次改一整塊。</p><p>每場會議您都要到，所以只有您的空堂會拿去問老師和家長。</p><p class="note">臨時有事、或哪一節可以調開，切換到「這段期間」再點。</p>`
+    const askBox = me ? `<h2>先點出您自己的時間</h2><p>每場會議您都要到，所以只有您的空堂會拿去問老師和家長。</p>
+        <ol class="steps"><li><h3>每週固定的課</h3><p>有課的格子點一下，變成「有課」。按住滑鼠拖曳，可以一次改一整塊。</p></li>
+        <li><h3>私人行程、臨時有事</h3><p>切換到「這段期間」，點那一天那一節，變成「不方便」。可以調開的課，點一下變成「已調開」。</p>${U.view === 'dates' ? '' : btn('切換到這段期間', 'view', { v: 'dates' })}</li></ol>
+        ${meBlank() ? '' : `<div class="card on"><p><b>都點好了，下一步：</b></p>${S.people.length < 2 ? btn('去建立學生名單', 'tab', { tab: 'list' }, 'go') : btn(linked() ? '把連結傳給老師' : '去問老師', 'person', { p: linked() ? 'all' : S.people[1].id }, 'go')}</div>`}`
       : meBlank() ? meFirst() : !ms.length ? '<h2>這位老師目前沒有會議</h2><p>到「學生名單」把他加進某位學生的會議，就會產生訊息。</p>'
       : link ? linkBox(p)
-      : `${linkAd()}<h3>傳給${esc(p.name)}的訊息</h3>${stale(p, askKeys(p))}<div class="msg tall">${esc(keys.length ? staffMsg(p) : '目前沒有共同空堂，請先看右邊的課表。')}</div>
+      : `${linkAd()}<h3>傳給${esc(p.name)}的訊息</h3>${dayBox(DUE.s)}${stale(p, askKeys(p))}<div class="msg tall">${esc(keys.length ? staffMsg(p) : '目前沒有共同空堂，請先看右邊的課表。')}</div>
          <div>${keys.length ? btn('複製訊息', 'copyStaff', { p: p.id }, 'go') : ''}</div>
          ${known(p) || !keys.length ? '' : '<p class="note">還沒點這位老師的課表，所以列出您所有的空堂，請老師回「可以」的號碼。先在右邊點好課表，清單會短很多。</p>'}
          <label class="f">${known(p) ? '老師回覆不方便的號碼' : '老師回覆可以的號碼'}<input type="text" id="reply" data-f="reply" data-who="${p.id}" data-max="${keys.length}" data-mode="${known(p) ? 'no' : 'ok'}" data-rest="1" autocomplete="off" placeholder="${known(p) ? '例如：2、5，或「都可以」' : '例如：1、4、6'}"></label>
@@ -1543,7 +1577,7 @@ const FILL = (() => {
      ============================================================ */
   const parentKeys = m => m.sent ? m.sent.keys : A.rows.get(m.id).open;
   function parentMsg(m) {
-    return `家長您好，我是${S.myTitle}。\n想邀請您來參加孩子的「${m.kind}」，大約 ${S.minutes} 分鐘${S.place ? `，地點在${S.place}` : ''}。\n\n下面的時間老師們都有空，請回覆您可以的號碼，盡量選 3 個以上，比較容易排到：\n\n${slotLines(parentKeys(m), k => per(k).s)}\n\n回覆範例：1、3、5，勉強 7\n都不方便的話，請告訴我您平常什麼時間可以，我再和老師們協調。${S.replyBy ? `\n麻煩在 ${md(S.replyBy)}前回覆，謝謝您！` : '\n謝謝您！'}`;
+    return `家長您好，我是${S.myTitle}。\n想邀請您來參加孩子的「${m.kind}」，大約 ${S.minutes} 分鐘${S.place ? `，地點在${S.place}` : ''}。\n\n下面的時間老師們都有空，請回覆您可以的號碼，盡量選 3 個以上，比較容易排到：\n\n${slotLines(parentKeys(m), k => per(k).s)}\n\n回覆範例：1、3、5，勉強 7\n都不方便的話，請告訴我您平常什麼時間可以，我再和老師們協調。${S.parentBy ? `\n麻煩在 ${md(S.parentBy)}前回覆，謝謝您！` : '\n謝謝您！'}`;
   }
   function viewParents() {
     if (!S.meets.length) return empty('還沒有學生，先建立名單。', '去建立學生名單', 'list');
@@ -1565,7 +1599,7 @@ const FILL = (() => {
     return `<div class="split three"><div class="list">${list}</div><aside class="side">
       ${meBlank() ? meFirst() : link ? `${linkBox(m)}${awayBox(m)}` : `${linkAd()}<h3>傳給 ${esc(m.code)} 家長的訊息</h3>
       ${notYet.length ? `<div class="read r">${notYet.map(nm).map(esc).join('、')}還沒確認時間，建議確認後再問家長。</div>` : ''}
-      ${stale(m, r.open)}<div class="msg tall">${esc(keys.length ? parentMsg(m) : '要到場的老師目前沒有共同空堂，請先到「老師時間」調整。')}</div>
+      ${dayBox(DUE.p)}${stale(m, r.open)}<div class="msg tall">${esc(keys.length ? parentMsg(m) : '要到場的老師目前沒有共同空堂，請先到「老師時間」調整。')}</div>
       <div>${keys.length ? btn('複製訊息', 'copyParent', { m: m.id }, m.replied ? '' : 'go') : ''}</div>
       <label class="f">家長的回覆<input type="text" id="reply" data-f="reply" data-who="${m.id}" data-max="${keys.length}" data-mode="ok" autocomplete="off" placeholder="例如：1、3、5，勉強 7"></label>
       <div class="read" id="read" hidden></div>
@@ -1591,6 +1625,8 @@ const FILL = (() => {
       const n = count(x);
       return n > 1 ? ['', `${n} 個時段`, `填好了，有 ${n} 個時段可以排`] : n ? ['y', '只有 1 個', '填好了，只有 1 個時段可以排'] : ['r', '沒有時段', '填好了，但是沒有可以排的時段'];
     }
+    if (tardy(x)) return ['y', '太晚填', '截止以後才填，沒有放進來'];
+    if (x.told && closed(due(x))) return ['r', '沒有填', '到截止都沒有填'];
     if (x.told) return ['y', '等他填', `${day(x.told)} 複製過訊息，等他填`];
     if (!x.role && notYet(x).length) return ['', '等老師', `先等${notYet(x).map(nm).join('、')}填好`];
     return ['r', '還沒傳', '還沒傳連結'];
@@ -1599,16 +1635,38 @@ const FILL = (() => {
   const linkOf = x => trial() ? `【這裡會是${gapped(who(x))}的專屬連結】` : BOX.link(SITE, x.link, net.id);
   const kindOf = x => filled(x) && (x.reply || !x.role) ? 'again' : U.kind || (before(x.told) ? 'remind' : 'first');
   function linkMsg(x, kind) {
-    const url = linkOf(x), by = S.replyBy ? `麻煩在 ${md(S.replyBy)}前填好，謝謝您！` : '謝謝您！', hi = x.role ? x.name : '家長', thing = x.role ? '時段' : '時間';
+    const url = linkOf(x), by = till(due(x), '謝謝您！'), hi = x.role ? x.name : '家長', thing = x.role ? '時段' : '時間';
     if (kind === 'remind') return `${hi}您好，提醒您填一下可以開會的${thing}，點連結就能選，不用登入：\n${url}\n\n${by}`;
-    if (kind === 'again') return `${hi}您好，謝謝您填的${thing}。目前還湊不到大家都有空的時候，想麻煩您再打開連結，多選幾個可以的${thing}：\n${url}\n\n謝謝您！`;
+    if (kind === 'again') return `${hi}您好，謝謝您填的${thing}。目前還湊不到大家都有空的時候，想麻煩您再打開連結，多選幾個可以的${thing}：\n${url}\n\n${by}`;
     if (x.role) { const ms = meetsOf(x.id); return `${x.name}您好，我是${S.myTitle}。\n${S.title}有 ${ms.length} 場想請您參加（${ms.map(m => m.code).join('、')}），每場大約 ${S.minutes} 分鐘。\n\n請點下面的連結，選您可以的時段，不用登入。選越多越容易排到：\n${url}\n\n${by}`; }
     return `家長您好，我是${S.myTitle}。\n想邀請您來參加孩子的「${x.kind}」，大約 ${S.minutes} 分鐘${S.place ? `，地點在${S.place}` : ''}。\n\n請點下面的連結，選您可以來的時間，不用登入。選 3 個以上，比較容易排到：\n${url}\n\n${by}`;
   }
   const waiting = () => others().filter(x => x.role && !x.done);
   const before = iso => iso && E.toKey(new Date(iso)) !== E.toKey(new Date());      // 前幾天傳過
   const chase = () => waiting().length > 0 && (others().some(x => x.role && filled(x)) || waiting().every(x => before(x.told)));
-  const groupMsg = () => { const l = waiting().length ? waiting() : others().filter(x => x.role); return `各位老師好，我是${S.myTitle}。\n${chase() ? `${S.title}的時段還沒填的老師，再麻煩點自己名字下面的連結選一下，不用登入，選越多越容易排到：` : `${S.title}想請大家選可以開會的時段，每場大約 ${S.minutes} 分鐘。請點自己名字下面的連結，不用登入，選越多越容易排到：`}\n\n${l.map(p => `${p.name}\n${linkOf(p)}`).join('\n\n')}\n\n${S.replyBy ? `麻煩在 ${md(S.replyBy)}前填好，謝謝大家！` : '謝謝大家！'}`; };
+  const groupMsg = () => { const l = waiting().length ? waiting() : others().filter(x => x.role); return `各位老師好，我是${S.myTitle}。\n${chase() ? `${S.title}的時段還沒填的老師，再麻煩點自己名字下面的連結選一下，不用登入，選越多越容易排到：` : `${S.title}想請大家選可以開會的時段，每場大約 ${S.minutes} 分鐘。請點自己名字下面的連結，不用登入，選越多越容易排到：`}\n\n${l.map(p => `${p.name}\n${linkOf(p)}`).join('\n\n')}\n\n${till(DUE.s, '謝謝大家！')}`; };
+
+  /* 填寫期限：傳連結的地方就能改 */
+  const dateIn = g => `<input type="date" min="2026-01-01" max="2099-12-31" data-in="${g.by}" data-f="${g.by}" value="${S[g.by]}" aria-label="${g.name}填到哪一天">`;
+  const dayBox = g => `<label class="f">請${g.name}在哪天前回覆${dateIn(g)}</label>`;
+  function dueBox(g, one) {      // one：在某一個人的頁面，只要一行
+    const by = S[g.by], end = closed(g), told = others().some(x => due(x) === g && x.told), left = by ? gap(E.toKey(new Date()), by) : 0;
+    const quick = [3, 7].map(n => { const d = new Date(); d.setDate(d.getDate() + n); const k = E.toKey(d); return btn(`${n === 7 ? '一週後' : `${n} 天後`} ${md(k)}`, 'due', { g: g.id, k }, 'quiet'); }).join('');
+    const warn = !by || end ? '' : by >= S.from ? `第一天開會是 ${md(S.from)}，填寫的日期要再早一點，才來得及排。` : S.staffBy && S.parentBy && S.staffBy > S.parentBy ? `老師填到 ${md(S.staffBy)}，家長填到 ${md(S.parentBy)}。家長要等老師都填好才傳，日期要排在老師後面。` : '';
+    const note = warn ? `<div class="read r">${warn}</div>` : '';
+    if (!by) return `<div class="card on due"><h3>先選${g.name}要填到哪一天</h3><p>到那天晚上 11:59 截止，之後打開連結只能看，不能再填。訊息和填寫頁都會寫上這個期限。</p><div class="row">${dateIn(g)}${quick}</div></div>`;
+    if (end && !told) return `<div class="card r due"><h3>${g.name}的期限 ${md(by)}已經過了</h3><p>先選新的日期，再複製訊息。</p><div class="row">${dateIn(g)}${quick}</div></div>`;
+    if (end) return `<div class="card r due"><h3>${g.name}的填寫已經截止</h3><p>現在打開連結只能看，不能再填。只剩一兩位沒填的話，直接問他，再${one ? '點右邊的格子' : '到他的時間表'}幫他填就好。要再開放給大家填，就把日期往後改，原本的連結可以繼續用。</p><div class="row">${dateIn(g)}${S[g.shut] && left >= 0 ? btn(`重新開放到 ${md(by)}`, 'due', { g: g.id, k: by }, 'quiet') : quick}</div></div>`;
+    if (one) return `<div class="row"><p>填寫期限：<b>${md(by)}</b></p>${btn('更改', g.id === 's' ? 'person' : 'parent', { p: 'all', m: 'all' }, 'quiet')}</div>${note}`;
+    return `<div class="card due"><div class="row"><h3>${g.name}填到</h3>${dateIn(g)}<p class="grow">晚上 11:59 截止${S.demo ? '' : left ? `，還有 ${left} 天` : '，就是今天'}。之後連結只能看，不能再填。</p>${told && !S.demo ? btn('現在就截止', 'shut', { g: g.id }, 'quiet') : ''}</div>${note}</div>`;
+  }
+  /* 沒有期限、或期限已經過了，先不要複製 */
+  function dueFirst(g) {
+    if (S[g.by] && !closed(g)) return false;
+    toast(S[g.by] ? `${g.name}的期限已經過了，先選新的日期再複製` : `先選${g.name}要填到哪一天，再複製`);
+    const x = $(`[data-in=${g.by}]`); if (x) { x.scrollIntoView({ block: 'center' }); x.focus({ preventScroll: true }); }
+    return true;
+  }
 
   function linkBox(x) {
     const kind = kindOf(x), more = unasked(x), st = stateOf(x), none = !offer(x).length, done = filled(x), name = who(x);
@@ -1617,28 +1675,31 @@ const FILL = (() => {
       ${x.note ? `<div class="read"><b>${x.role ? '老師' : '家長'}寫的話</b><br>${esc(x.note)}</div>` : ''}
       ${more.length ? `<div class="read r">有 ${more.length} 個新的時段還沒問過，請他再打開連結看一下。</div>` : ''}
       ${none ? `<div class="read r">目前沒有共同空堂可以選，${x.role ? '請先看右邊的課表。' : '請先到「老師時間」調整。'}</div>` : ''}
-      ${done ? '' : `<div class="seg light"><button type="button" data-do="kind" data-v="first" data-f="k-first" aria-pressed="${kind === 'first'}">邀請</button><button type="button" data-do="kind" data-v="remind" data-f="k-remind" aria-pressed="${kind === 'remind'}">提醒</button></div>`}
+      ${done && tardy(x) ? '<div class="read r">他在截止以後又改過，沒有放進來。想採用的話，把期限往後改。</div>' : ''}
+      ${dueBox(due(x), true)}
+      ${closed(due(x)) ? `<div>${btn('看對方的畫面', 'see', { x: x.id }, 'quiet')}</div>` : `${done ? '' : `<div class="seg light"><button type="button" data-do="kind" data-v="first" data-f="k-first" aria-pressed="${kind === 'first'}">邀請</button><button type="button" data-do="kind" data-v="remind" data-f="k-remind" aria-pressed="${kind === 'remind'}">提醒</button></div>`}
       ${early ? '<p class="note">等老師填好再傳，家長就只會看到老師也有空的時間。</p>' : ''}${done ? '<p><b>想請他再多選幾個時段的話：</b></p>' : ''}
       <div class="row">${trial() ? btn('試填看看', 'see', { x: x.id }, done || early ? '' : 'go') : btn('複製訊息', 'copyLink', { x: x.id }, done || early || none ? '' : 'go')}${trial() ? btn('複製訊息', 'copyLink', { x: x.id }, 'quiet') : btn('看對方的畫面', 'see', { x: x.id }, 'quiet')}</div>
-      <div class="msg tall">${esc(linkMsg(x, kind))}</div>
+      <div class="msg tall">${esc(linkMsg(x, kind))}</div>`}
       <p class="note">${x.role ? '老師' : '家長'}沒有用連結、直接跟您說的話，點時間表的格子也可以改。</p>
       ${x.role ? `<div>${btn(x.done ? '改成還沒填' : '不用填了，直接標成已確認', 'doneStaff', { p: x.id }, 'quiet')}</div>` : done ? `<div>${btn('清掉這位家長的時間', 'wipe', { m: x.id }, 'quiet')}</div>` : ''}`;
   }
 
   /* 總覽：一眼看到誰還沒填，照著一個一個複製 */
-  const overRow = (x, cells, label) => { const st = stateOf(x), done = filled(x) || x.away; return `<tr>${cells}<td class="st"><span class="state ${st[0]}">${esc(st[2])}</span></td><td class="say">${esc(x.note || '')}</td><td class="act">${trial() ? btn('試填看看', 'see', { x: x.id }, 'quiet') : btn('複製訊息', 'copyLink', { x: x.id }, done || (!x.role && !x.told && notYet(x).length) ? 'quiet' : 'go')} ${btn('看時間', x.role ? 'person' : 'parent', x.role ? { p: x.id } : { m: x.id }, 'quiet')}</td></tr>`; };
+  const overRow = (x, cells, label) => { const st = stateOf(x), done = filled(x) || x.away; return `<tr>${cells}<td class="st"><span class="state ${st[0]}">${esc(st[2])}</span></td><td class="say">${esc(x.note || '')}</td><td class="act">${trial() ? btn('試填看看', 'see', { x: x.id }, 'quiet') : btn('複製訊息', 'copyLink', { x: x.id }, done || closed(due(x)) || (!x.role && !x.told && notYet(x).length) ? 'quiet' : 'go')} ${btn('看時間', x.role ? 'person' : 'parent', x.role ? { p: x.id } : { m: x.id }, 'quiet')}</td></tr>`; };
   function overStaff() {
     if (meBlank()) return `<section class="over">${meFirst()}</section>`;
     const l = others().filter(x => x.role), wait = waiting();
     const group = `<div class="card on"><h3>${chase() ? '提醒還沒填的老師' : '傳給老師群組的訊息'}</h3><p>${chase() ? '複製這一則貼到老師群組，裡面只有還沒填的老師。' : '老師們有共同群組的話，複製這一則就好，裡面有每位老師的名字和自己的連結。'}</p><div class="row">${btn('複製給老師群組的訊息', 'copyGroup', {}, 'go')}</div><div class="msg tall">${esc(groupMsg())}</div></div>`;
-    return `<section class="over"><h2>${wait.length ? `${l.length} 位老師，還有 ${wait.length} 位沒填` : `${l.length} 位老師都填好了`}</h2>
-      ${wait.length ? group : ''}
+    return `<section class="over"><div class="row"><h2>${wait.length ? `${l.length} 位老師，還有 ${wait.length} 位沒填` : `${l.length} 位老師都填好了`}</h2>${wait.length ? '' : btn('下一步，傳連結給家長', 'tab', { tab: 'parents' }, 'go')}</div>
+      ${dueBox(DUE.s)}${wait.length && !closed(DUE.s) ? group : ''}
       <table class="data roster"><thead><tr><th>老師</th><th>要參加的會議</th><th>狀態</th><th class="wide">寫的話</th><th></th></tr></thead><tbody>${l.map(x => overRow(x, `<td><b>${esc(x.name)}</b></td><td>${meetsOf(x.id).map(m => esc(m.code)).join('、')}</td>`)).join('')}</tbody></table>${!wait.length && trial() ? group : ''}</section>`;
   }
   function overParents() {
     if (meBlank()) return `<section class="over">${meFirst()}</section>`;
     const left = S.meets.filter(m => !m.replied && !m.away).length;
-    return `<section class="over"><h2>${left ? `${S.meets.length} 位家長，還有 ${left} 位沒填` : `${S.meets.length} 位家長都填好了`}</h2>
+    return `<section class="over"><div class="row"><h2>${left ? `${S.meets.length} 位家長，還有 ${left} 位沒填` : `${S.meets.length} 位家長都填好了`}</h2>${left ? '' : btn('下一步，排會議', 'tab', { tab: 'plan' }, 'go')}</div>
+      ${dueBox(DUE.p)}
       <p>${S.meets.some(m => !m.replied && !m.away && notYet(m).length) ? '等老師填好再傳給家長，家長就只會看到老師也有空的時間。' : ''}每位家長的連結都不一樣，請一位一位複製，貼到他的 LINE。</p>
       <table class="data roster"><thead><tr><th>學生</th><th>班級</th><th>導師</th><th>狀態</th><th class="wide">寫的話</th><th></th></tr></thead><tbody>${S.meets.map(m => overRow(m, `<td><b>${esc(m.code)}</b></td><td>${esc(m.cls)}</td><td>${esc(nm(m.teacher))}</td>`)).join('')}</tbody></table></section>`;
   }
@@ -1680,18 +1741,18 @@ const FILL = (() => {
         <label class="f">會議名稱<input type="text" data-in="title" data-f="title" value="${esc(S.title)}"></label>
         <label class="f">從哪一天<input type="date" min="2026-01-01" max="2099-12-31" data-in="from" data-f="from" value="${S.from}"></label>
         <label class="f">到哪一天<input type="date" min="2026-01-01" max="2099-12-31" data-in="to" data-f="to" value="${S.to}"></label>
-        <label class="f">請大家在哪天前回覆<input type="date" min="2026-01-01" max="2099-12-31" data-in="replyBy" data-f="replyBy" value="${S.replyBy}"></label>
         <label class="f">地點<input type="text" data-in="place" data-f="place" value="${esc(S.place)}"></label>
         <label class="f">每場幾分鐘<input type="text" inputmode="numeric" data-in="minutes" data-f="minutes" value="${S.minutes}"></label>
-        <label class="f">訊息裡怎麼稱呼您<input type="text" data-in="myTitle" data-f="myTitle" value="${esc(S.myTitle)}"></label></div>${long.length ? `<div class="read r" style="margin-top:.9rem">每場 ${S.minutes} 分鐘，${long.join('、')}會開到下一節。這裡一場只算一節，下一節有沒有空請您另外確認。</div>` : ''}${S.replyBy && (gap(S.replyBy, S.from) < 1 || gap(S.replyBy, S.from) > 45) ? `<div class="read r" style="margin-top:.9rem">請大家回覆的日期是 ${md(S.replyBy)}，和第一天開會 ${md(S.from)}對不上，傳訊息之前記得改。</div>` : ''}</section>
+        <label class="f">訊息裡怎麼稱呼您<input type="text" data-in="myTitle" data-f="myTitle" value="${esc(S.myTitle)}"></label></div>${long.length ? `<div class="read r" style="margin-top:.9rem">每場 ${S.minutes} 分鐘，${long.join('、')}會開到下一節。這裡一場只算一節，下一節有沒有空請您另外確認。</div>` : ''}</section>
       <section><div class="row" style="margin-bottom:.7rem"><h2 class="grow">哪幾天可以排</h2>${btn('設定節次時間', 'periods', {}, 'quiet')}</div>
         <div class="days">${E.daysOf(S).map(d => `<button type="button" data-do="day" data-d="${d.key}" data-f="day-${d.key}" aria-pressed="${!d.off}">${d.md}（${d.wd}）<small>${d.off ? esc(d.off) : '可以排'}</small></button>`).join('')}</div>${years.length ? `<p class="note" style="margin-top:.6rem">${years.join('、')} 年的放假日沒有內建，遇到放假請點那一天，改成不排。</p>` : ''}</section>
       <div class="two"><section><div class="row" style="margin-bottom:.7rem"><h2 class="grow">${S.meets.length} 位學生</h2>${btn('一次貼上名單', 'bulk', {}, 'quiet')}${btn('新增學生', 'meet', { m: '' }, 'go')}</div>
         ${S.meets.length ? `<table class="data stack"><thead><tr><th>代號</th><th>班級</th><th>導師</th><th>會議</th><th>其他要到場</th><th>可改書面</th><th></th></tr></thead><tbody>
         ${S.meets.map(m => `<tr><td data-l="代號"><b>${esc(m.code)}</b></td><td data-l="班級">${esc(m.cls)}</td><td data-l="導師">${esc(nm(m.teacher))}</td><td data-l="會議">${esc(m.kind)}</td><td data-l="其他要到場">${role(m, m.must)}</td><td data-l="可改書面">${role(m, m.opt)}</td><td class="act">${btn('修改', 'meet', { m: m.id }, 'quiet')} ${btn('刪除', 'delMeet', { m: m.id }, 'warn')}</td></tr>`).join('')}</tbody></table>`
-        : '<p>還沒有學生。按「一次貼上名單」最快，可以從 Excel 或試算表複製代號、班級、導師三欄。</p>'}</section>
+        : `<p>還沒有學生。按「一次貼上名單」最快，可以從 Excel 或試算表複製代號、班級、導師三欄。</p><p style="margin-top:.6rem">第一次用的話，可以先看<a href="${SITE}guide/" target="_blank" rel="noopener">使用說明</a>，每一步都有圖。</p>`}</section>
       <section><div class="row" style="margin-bottom:.7rem"><h2 class="grow">老師與行政</h2>${btn('新增', 'staff', { p: '' }, 'go')}</div>
-        <table class="data"><thead><tr><th>名稱</th><th>身分</th><th></th></tr></thead><tbody>${S.people.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.role)}</td><td class="act">${p.id === 'me' ? '' : `${btn('修改', 'staff', { p: p.id }, 'quiet')} ${btn('刪除', 'delStaff', { p: p.id }, 'warn')}`}</td></tr>`).join('')}</tbody></table></section></div></div>`;
+        <table class="data"><thead><tr><th>名稱</th><th>身分</th><th></th></tr></thead><tbody>${S.people.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.role)}</td><td class="act">${p.id === 'me' ? '' : `${btn('修改', 'staff', { p: p.id }, 'quiet')} ${btn('刪除', 'delStaff', { p: p.id }, 'warn')}`}</td></tr>`).join('')}</tbody></table></section></div>
+      ${S.meets.length && meBlank() ? `<div class="card on"><div class="row"><p class="grow"><b>名單好了，下一步先點出您自己的課表和私人行程。</b>之後才能把連結傳給老師和家長。</p>${btn('去點我的課表', 'person', { p: 'me' }, 'go')}</div></div>` : ''}</div>`;
   }
 
   /* ============================================================
@@ -1850,7 +1911,7 @@ const FILL = (() => {
     disk.set(MINE, null); store.set(); render(); scrollTo(0, 0);
     if (net) await sync();
   }
-  const blank = () => { const d = DEMO(); return { ...d, demo: false, show: false, title: '期初 IEP 會議', people: [{ ...d.people[0], week: {}, dates: {} }], meets: [], plan: {}, ran: false }; };
+  const blank = () => { const d = DEMO(); return { ...d, demo: false, show: false, staffBy: '', parentBy: '', title: '期初 IEP 會議', people: [{ ...d.people[0], week: {}, dates: {} }], meets: [], plan: {}, ran: false }; };
   function goBlank() {
     const real = net && !S.demo, had = !S.demo && S.meets.length;
     ask(S.demo ? '換成自己的資料？' : '清空，重新開始？', `<p>${S.demo ? '示範的學生、老師和課表會清空，節次時間和日期先留著給您改。' : '目前的名單、大家填的時間和排好的場次都會清空。'}</p>${real ? '<div class="read r">之前傳出去的連結都會失效，雲端的資料也會一起清掉。想留底的話，請先存成檔案。</div>' : ''}<p class="note">${had ? '清空後馬上按「復原」可以拿回來。' : '想再看示範，可以到「存檔與讀檔」。'}${framed ? '線上試用頁不會保存資料。' : ''}</p>`,
@@ -1956,18 +2017,22 @@ const FILL = (() => {
     kind: d => { U.kind = d.v; render(); },
     see: d => look(P(d.x) || M(d.x)),
     copyLink: async d => {
-      const x = P(d.x) || M(d.x), text = linkMsg(x, kindOf(x)); if (!await copy(text)) return;
+      const x = P(d.x) || M(d.x), early = !x.role && !filled(x) && !d.sure ? notYet(x) : []; if (dueFirst(due(x))) return;
+      if (early.length) return ask('老師還沒填好，現在就傳給家長？', `<p>${early.map(nm).map(esc).join('、')}還沒填時間。現在傳的話，家長可能會選到老師沒空的時間，您就要再問一次。</p>`, [{ t: '還是要複製', f() { setTimeout(() => DO.copyLink({ ...d, sure: 1 })); } }, { t: '等老師填好再傳', go: 1 }]);
+      const text = linkMsg(x, kindOf(x)); if (!await copy(text)) return;
       change(() => { (P(d.x) || M(d.x)).told = new Date().toISOString(); });
       toast(trial() ? '已經複製。試用時沒有真的連結，開通以後才會有' : x.role ? '已經複製，可以傳給老師' : '已經複製，可以貼給這位家長'); ready();
     },
     copyGroup: async () => {
-      const l = waiting(); if (!await copy(groupMsg())) return;
+      const l = waiting(); if (dueFirst(DUE.s) || !await copy(groupMsg())) return;
       change(() => { for (const p of l) P(p.id).told = new Date().toISOString(); });
       toast(trial() ? '已經複製。試用時沒有真的連結，開通以後才會有' : '已經複製，可以貼到老師群組'); ready();
     },
+    due: d => change(() => { const g = DUE[d.g]; S[g.by] = d.k; S[g.shut] = 0; return `${g.name}可以填到 ${md(d.k)}晚上 11:59`; }),
+    shut: d => change(() => { const g = DUE[d.g]; S[g.shut] = Date.now(); return `已經截止，${g.name}打開連結只能看，不能再填`; }),
     copyAdmin: async () => { if (await copy(adminLink())) { dlg.close(); toast('管理連結已經複製，請存在只有您看得到的地方'); if (net.wait) S.demo ? goMine() : sync(); } },
     show: () => change(() => { S.show = !S.show; }, S.show ? '連結先不顯示時間' : trial() ? '開通以後，大家打開連結就會看到確定的時間' : '大家打開原本的連結，就會看到確定的時間'),
-    setup, sync: () => { const n = took; return sync().then(() => { if (!trouble && took === n) toast(`${lastSay} 收過了，目前沒有新的回覆`, 3000); }); }, mine: () => goMine(),
+    setup, sync: () => { const n = took; return sync().then(() => { if (!trouble && took === n) { const l = others().filter(tardy); toast(l.length ? `${lastSay} 收過了。${l.length > 3 ? `有 ${l.length} 位` : l.map(who).join('、')}在截止以後才送出，沒有放進來` : `${lastSay} 收過了，目前沒有新的回覆`, l.length ? 6000 : 3000); } }); }, mine: () => goMine(),
     copyParent: async d => { const m = M(d.m); if (await copy(parentMsg(m))) change(() => { if (!m.sent) M(d.m).sent = { keys: [...A.rows.get(m.id).open], at: today() }; }), toast('已經複製，可以貼到 LINE 或聯絡簿'); },
     copyStaff: async d => { const p = P(d.p); if (await copy(staffMsg(p))) change(() => { if (!p.sent) P(d.p).sent = { keys: askKeys(p), at: today(), known: known(p) }; }), toast('已經複製，可以傳給老師'); },
     fillParent: d => {
@@ -2052,8 +2117,10 @@ const FILL = (() => {
   function field(x) {
     const k = x.dataset.in;
     if (x.type === 'date' && x.value && !/^20[2-9]/.test(x.value)) { toast('年份好像沒有打完，請再看一次'); return render(); }
-    if (k !== 'from' && k !== 'to') return change(() => { S[k] = clean(k, x.value); });
+    const g = Object.values(DUE).find(q => q.by === k);
+    if (!g && k !== 'from' && k !== 'to') return change(() => { S[k] = clean(k, x.value); });
     if (!x.value) return render();
+    if (g) return change(() => { S[k] = x.value; S[g.shut] = 0; return closed(g) ? '' : `${g.name}可以填到 ${md(x.value)}晚上 11:59`; });
     // 前後顛倒或超過八週時，另一頭跟著移，長度不變
     const next = { from: S.from, to: S.to, [k]: x.value }, n = gap(next.from, next.to), o = k === 'from' ? 'to' : 'from';
     let said = '';

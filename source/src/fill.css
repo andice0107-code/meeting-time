@@ -4,6 +4,8 @@
 .fill .sample{background:var(--yellow);color:var(--ink);font-weight:700;padding:.5rem 1.2rem}
 .fill .intro{background:var(--paper);color:var(--ink);padding:1.1rem 1.2rem 1.2rem;display:grid;gap:.5rem}
 .fill .intro.only{flex:1;align-content:center;gap:1rem;padding-block:3rem}
+.fill .till{justify-self:start;display:flex;flex-wrap:wrap;gap:0 .8rem;margin-top:.2rem;padding:.35rem .8rem;border-radius:.35rem;background:var(--yellow)}
+.fill .bar .end{font-size:1rem;color:var(--ink2);word-break:keep-all;text-wrap:balance}
 .fill .slots{flex:1;padding:1.1rem 1.2rem 1.8rem;display:grid;gap:1.3rem;align-content:start}
 .fill .tell{background:var(--sky);color:#0c2f5e;font-weight:700;border-radius:.45rem;padding:.6rem .9rem}
 .btn.chalk{background:none;border-color:var(--chalk);color:var(--chalk)}

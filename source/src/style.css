@@ -148,6 +148,9 @@ a.btn{display:inline-grid;align-content:center;text-decoration:none}
 .over td{white-space:nowrap}
 .over td.say{white-space:normal;overflow-wrap:anywhere}
 .over .wide{width:40%}
+.due .row{gap:.5rem .8rem}
+.due input[type=date]{width:auto;flex:none}
+.due .row>p{flex:1 1 16rem}
 .seg.light{border-color:var(--rule);justify-self:start}
 .seg.light button{color:var(--ink)}
 .seg.light button[aria-pressed=true]{background:var(--board);color:var(--chalk)}
